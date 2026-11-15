@@ -2,8 +2,10 @@ import { t } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { TypographyEditor } from "./TypographyEditor";
+import { BrightnessSlider } from "./BrightnessSlider";
 import { SlideCanvas } from "./SlideCanvas";
 import {
+  DEFAULT_DIM,
   defaultType,
   validSpec,
   type ThemeSnapshot,
@@ -37,7 +39,7 @@ export function mediaBackground(spec: ThemeSpec, a: MediaAsset): ThemeSpec {
       fit: "cover",
       x: 50,
       y: 50,
-      dim: 0.35,
+      dim: DEFAULT_DIM,
       fallback: "#08090b",
     },
   };
@@ -224,7 +226,7 @@ export function ThemeEditor({
           fit: "cover",
           x: 50,
           y: 50,
-          dim: 0.35,
+          dim: DEFAULT_DIM,
           fallback: "#08090b",
         },
       });
@@ -475,23 +477,12 @@ export function ThemeEditor({
                       ))}
                   </select>
                 </label>
-                <label>
-                  {t("Dim background")}
-                  <input
-                    aria-label="Dim background"
-                    type="range"
-                    min={0}
-                    max={0.85}
-                    step={0.05}
-                    value={bg.dim}
-                    onChange={(e) =>
-                      setSpec({
-                        ...spec,
-                        background: { ...bg, dim: Number(e.target.value) },
-                      })
-                    }
-                  />
-                </label>
+                <BrightnessSlider
+                  dim={bg.dim}
+                  onChange={(dim) =>
+                    setSpec({ ...spec, background: { ...bg, dim } })
+                  }
+                />
               </>
             )}
             <TypographyEditor

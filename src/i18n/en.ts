@@ -3,6 +3,8 @@
  * collapsed). Keep `{name}` placeholders as they are.
  */
 export const EN: Record<string, string> = {
+  "100% = sesuai gambar asli · di atas 100% lebih terang":
+    "100% = as imported · above 100% is brighter",
   "(slide kosong)": "(blank slide)",
   "0 item · tarik lagu dari Musik ke sini":
     "0 items · drag songs from Music here",
@@ -15,6 +17,7 @@ export const EN: Record<string, string> = {
   "Akun ini diblokir di Supabase. Admin bisa membukanya di Authentication › Users.":
     "This account is blocked in Supabase. An admin can unblock it in Authentication › Users.",
   "Alamat API": "API address",
+  Asli: "Original",
   "Alkitab ini dipakai untuk ibadah non-komersial, dengan atribusi di setiap slide, sesuai lisensi AYT dan KJV.":
     "This Bible is used for non-commercial worship, with attribution on every slide, under the AYT and KJV licences.",
   "Alkitab Terjemahan Baru 1974 © LAI, diambil per perikop dari":
@@ -140,7 +143,6 @@ export const EN: Record<string, string> = {
   "Default theme = tema yang sedang dipakai (sama dengan pilihan di tab Themes), untuk lagu yang ditampilkan berikutnya; LIVE tidak berubah. Font dan ukuran lirik diatur di Tipografi lirik. Reference canvas tidak mengubah resolusi monitor fisik. Latar video tema selalu tanpa suara dan berputar sendiri saat tayang.":
     "Default theme = the theme in use (the same as the choice in the Themes tab), for the next song shown; LIVE does not change. Lyric font and size are set in Lyric typography. The reference canvas does not change the physical monitor resolution. Theme video backgrounds are always silent and play by themselves when live.",
   Dibatalkan: "Cancelled",
-  "Dim background": "Dim background",
   "Dimensi aset tidak sesuai": "Asset dimensions do not match",
   "Dimensi media melebihi batas 40 megapiksel.":
     "Media dimensions exceed the 40-megapixel limit.",
@@ -300,6 +302,7 @@ export const EN: Record<string, string> = {
   "ketentuan ESV API": "ESV API terms",
   "Key ESV dan cache dihapus.": "ESV key and cache cleared.",
   "Key TB2 dan cache dihapus.": "TB2 key and cache cleared.",
+  "Kecerahan latar": "Background brightness",
   "Khusus ayat; tidak ikut tema di Themes.":
     "Verses only; Themes do not change it.",
   Kiri: "Left",

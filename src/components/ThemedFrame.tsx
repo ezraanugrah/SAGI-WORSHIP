@@ -90,6 +90,11 @@ export function ThemedFrame({
         style={{
           background: mode === "black" ? "#000" : cssBackground(bg),
           visibility: mode === "black" ? "hidden" : "visible",
+          // Kecerahan latar above 100%: brighten the picture/video itself.
+          filter:
+            (bg.kind === "image" || bg.kind === "video") && bg.dim < 0
+              ? `brightness(${1 - bg.dim})`
+              : undefined,
         }}
       >
         {(bg.kind === "image" || bg.kind === "video") && (
@@ -131,7 +136,7 @@ export function ThemedFrame({
         {(bg.kind === "image" || bg.kind === "video") && (
           <div
             className="theme-dim"
-            style={{ background: "#000", opacity: bg.dim }}
+            style={{ background: "#000", opacity: Math.max(0, bg.dim) }}
           />
         )}
       </div>

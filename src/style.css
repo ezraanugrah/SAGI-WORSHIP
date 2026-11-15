@@ -2026,8 +2026,35 @@ footer > span:last-child {
 .scripture-bg-actions select {
   max-width: 200px;
 }
-.scripture-bg .error-text {
+.scripture-bg .error-text,
+.scripture-bg .brightness-slider {
   flex-basis: 100%;
+}
+.brightness-slider {
+  display: grid;
+  gap: 4px;
+}
+.brightness-slider-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.brightness-slider-head output {
+  font-variant-numeric: tabular-nums;
+  color: #e6e9ef;
+}
+.brightness-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brightness-slider-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+.scripture-bg .brightness-slider-head {
+  color: #e6e9ef;
+  font-size: 12px;
 }
 .bible-install {
   border: 1px solid #3a424e;

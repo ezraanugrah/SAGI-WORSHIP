@@ -299,6 +299,20 @@ test("verses keep their own background: Themes do not change them, Latar ayat do
   await expect(footer).toContainText("Amsal 3:3–6 · AYT · 2024");
   await expect(footer).toContainText("Proverbs 3:3–6 · KJV · 1769");
   await expect(projector.locator(".theme-dim")).toHaveCount(1);
+
+  // Kecerahan latar: brighter than imported reaches the projector at once.
+  await expect(background.getByTestId("background-brightness")).toHaveText(
+    "65%",
+  );
+  await background.getByLabel("Kecerahan latar", { exact: true }).fill("150");
+  await expect(background.getByTestId("background-brightness")).toHaveText(
+    "150%",
+  );
+  await expect(projector.locator(".theme-background")).toHaveCSS(
+    "filter",
+    "brightness(1.5)",
+  );
+  await expect(projector.locator(".theme-dim")).toHaveCSS("opacity", "0");
   await projector.screenshot({
     path: test.info().outputPath("bible-latar-ayat.png"),
   });

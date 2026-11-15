@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import type { MediaAsset } from "../media/models";
 import {
@@ -11,6 +11,7 @@ import {
 import { cssBackground } from "../themes/builtins";
 import { mediaBackground } from "./ThemeEditor";
 import { AssetThumbnail } from "./MediaLibrary";
+import { BrightnessSlider } from "./BrightnessSlider";
 
 /** Plain black: the Scriptures background until another is chosen. */
 export const BLACK_SPEC: ThemeSpec = {
@@ -51,7 +52,36 @@ export function ScriptureBackground({
     pictures = assets.filter((a) => a.kind === "image" || a.kind === "video");
   const file = useRef<HTMLInputElement>(null),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    // Brightness while the slider moves; saved once it rests for a moment.
+    [draft, setDraft] = useState<number | null>(null),
+    brightnessTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+      undefined,
+    ),
+    brightnessSaves = useRef(Promise.resolve());
+  useEffect(() => () => clearTimeout(brightnessTimer.current), []);
+  const dim = draft ?? media?.dim ?? 0;
+  function brighten(next: number) {
+    if (!media) return;
+    setDraft(next);
+    clearTimeout(brightnessTimer.current);
+    const spec: ThemeSpec = {
+      ...(current?.spec ?? BLACK_SPEC),
+      background: { ...media, dim: next },
+    };
+    brightnessTimer.current = setTimeout(() => {
+      // One save at a time, in order, so the last position always wins.
+      brightnessSaves.current = brightnessSaves.current.then(async () => {
+        try {
+          setError("");
+          await onSave(spec);
+        } catch (e) {
+          setError(t((e as Error).message));
+        }
+        setDraft((d) => (d === next ? null : d));
+      });
+    }, 400);
+  }
   async function save(spec: () => Promise<ThemeSpec> | ThemeSpec) {
     setBusy(true);
     setError("");
@@ -72,7 +102,10 @@ export function ScriptureBackground({
     <div className="scripture-bg" role="group" aria-label="Latar ayat">
       <div
         className="scripture-bg-thumb"
-        style={{ background: cssBackground(background) }}
+        style={{
+          background: cssBackground(background),
+          filter: media ? `brightness(${1 - dim})` : undefined,
+        }}
         aria-hidden="true"
       >
         {media && <AssetThumbnail refValue={media.poster} />}
@@ -122,6 +155,13 @@ export function ScriptureBackground({
           {t("Hitam polos")}
         </button>
       </div>
+      {media && (
+        <BrightnessSlider
+          dim={dim}
+          disabled={!editable || busy}
+          onChange={brighten}
+        />
+      )}
       <input
         ref={file}
         type="file"

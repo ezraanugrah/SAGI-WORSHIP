@@ -16,6 +16,11 @@ export type Background =
       fit: "contain" | "cover";
       x: number;
       y: number;
+      /**
+       * How much darker (0…0.85, a black layer) or brighter (below 0, down
+       * to -1 = twice as bright) the picture shows on the output. 0 shows
+       * it as imported. See backgroundBrightness().
+       */
       dim: number;
       fallback: string;
     };
@@ -86,6 +91,21 @@ export const advancedDefaults: AdvancedSettings = {
   reducedMotion: true,
   contrastWarnings: true,
 };
+/** Darkest / brightest a picture background may be set (see `dim`). */
+export const DIM_MAX = 0.85;
+export const DIM_MIN = -1;
+/** New picture/video backgrounds start a little darker so text stands out. */
+export const DEFAULT_DIM = 0.35;
+/**
+ * "Kecerahan latar" as a percentage: 100 = as imported, 65 = the default
+ * dark layer, 200 = twice as bright. The stored value stays `dim`.
+ */
+export const backgroundBrightness = (dim: number) =>
+  Math.round((1 - dim) * 100);
+export const dimForBrightness = (percent: number) =>
+  Math.min(DIM_MAX, Math.max(DIM_MIN, Math.round(100 - percent) / 100));
+export const BRIGHTNESS_MIN = backgroundBrightness(DIM_MAX);
+export const BRIGHTNESS_MAX = backgroundBrightness(DIM_MIN);
 export const color = (v: unknown): v is string =>
   typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
 export const number = (v: unknown, min: number, max: number): v is number =>
@@ -135,7 +155,7 @@ export function validBackground(v: unknown): v is Background {
     ["contain", "cover"].includes(v.fit as string) &&
     number(v.x, 0, 100) &&
     number(v.y, 0, 100) &&
-    number(v.dim, 0, 0.85) &&
+    number(v.dim, DIM_MIN, DIM_MAX) &&
     color(v.fallback)
   );
 }

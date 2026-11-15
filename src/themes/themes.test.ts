@@ -10,6 +10,10 @@ import { writerFixture, songFixture } from "../testHelpers";
 import { openDatabase, defaults } from "../db";
 import {
   SCRIPTURE_THEME_ID,
+  backgroundBrightness,
+  dimForBrightness,
+  BRIGHTNESS_MIN,
+  BRIGHTNESS_MAX,
   defaultType,
   validSpec,
   validRender,
@@ -92,6 +96,50 @@ it("validates structured typography, colors, gradient ordering, dimensions and f
     "Ocean",
     "Purple",
   ]);
+});
+it("Kecerahan latar: a picture background can be darkened or brightened up to 200%", () => {
+  const picture = (dim: number): ThemeSpec => ({
+    ...spec(),
+    background: {
+      kind: "image",
+      asset: {
+        id: "blob:picture",
+        digest: "a".repeat(64),
+        mime: "image/png",
+        size: 10,
+        width: 16,
+        height: 9,
+        kind: "image",
+      },
+      poster: {
+        id: "blob:poster",
+        digest: "b".repeat(64),
+        mime: "image/png",
+        size: 10,
+        width: 16,
+        height: 9,
+        kind: "image",
+      },
+      libraryId: "meta:picture",
+      fit: "cover",
+      x: 50,
+      y: 50,
+      dim,
+      fallback: "#000000",
+    },
+  });
+  expect([BRIGHTNESS_MIN, BRIGHTNESS_MAX]).toEqual([15, 200]);
+  expect(backgroundBrightness(0.35)).toBe(65);
+  expect(backgroundBrightness(0)).toBe(100);
+  expect(dimForBrightness(100)).toBe(0);
+  expect(dimForBrightness(65)).toBe(0.35);
+  expect(dimForBrightness(150)).toBe(-0.5);
+  expect(dimForBrightness(500)).toBe(-1);
+  expect(dimForBrightness(0)).toBe(0.85);
+  for (const dim of [0.85, 0.35, 0, -0.5, -1])
+    expect(validSpec(picture(dim))).toBe(true);
+  expect(validSpec(picture(0.9))).toBe(false);
+  expect(validSpec(picture(-1.05))).toBe(false);
 });
 it("CRUD persists without schema migration; rejects stale saves, built-in changes and resurrection", async () => {
   const row = await create(),
