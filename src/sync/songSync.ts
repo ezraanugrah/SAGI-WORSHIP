@@ -86,6 +86,8 @@ const SESSION = "sagi-sync-session",
   STATE = "sagi-sync-state",
   MEDIA_STATE = "sagi-sync-media",
   THEME_STATE = "sagi-sync-themes",
+  /** Raise to make every laptop read all theme rows again once. */
+  THEME_RESCAN = 1,
   SCHEDULE_STATE = "sagi-sync-schedules",
   DELETED = "deleted",
   OVERLAP_MS = 60000,
@@ -372,6 +374,13 @@ export class SongSync {
     if (themes) {
       const state = this.libraryState(THEME_STATE, email),
         r: LibraryResult = { pulled: 0, pushed: 0, skipped: 0, count: 0 };
+      // An older SAGI passed over themes it could not read (a background
+      // brighter than 100%) for good. Read every theme row again, once;
+      // rows already known are skipped by their version.
+      if ((state.rescan ?? 0) < THEME_RESCAN) {
+        state.cursor = "";
+        state.rescan = THEME_RESCAN;
+      }
       try {
         if (await syncThemes(api, themes, media, state, r))
           await syncThemes(api, themes, media, state, r);
@@ -379,6 +388,7 @@ export class SongSync {
         this.write(THEME_STATE, state);
       }
       result.themes = r;
+      if (r.problem) result.notes.push(`Tema: ${r.problem}`);
     }
   }
   private async api(path: string, method = "GET", body?: unknown) {

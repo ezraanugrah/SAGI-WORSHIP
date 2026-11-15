@@ -87,6 +87,8 @@ export type LibraryState = {
   known: Known;
   /** Chunk hashes this laptop already uploaded. */
   uploaded?: string[];
+  /** Themes: the last one-time full read (see THEME_RESCAN in songSync). */
+  rescan?: number;
 };
 export type LibraryResult = {
   pulled: number;
@@ -117,6 +119,9 @@ export class StorageFull extends Error {
     );
   }
 }
+/** Shown when a theme from the server cannot be read on this laptop yet. */
+export const THEME_NEWER =
+  "tema dari versi SAGI yang lebih baru belum bisa dibaca di laptop ini. Muat ulang SAGI untuk memperbarui; tema itu lalu ikut tersimpan.";
 const DELETED = "deleted",
   OVERLAP_MS = 60000,
   PAGE = 500;
@@ -498,10 +503,18 @@ export async function syncThemes(
         if (
           !row.id.startsWith("theme:") ||
           typeof d?.name !== "string" ||
-          !d.name.trim() ||
-          !validSpec(d.spec)
+          !d.name.trim()
         ) {
           result.skipped++;
+          continue;
+        }
+        if (!validSpec(d.spec)) {
+          // Most likely made by a newer SAGI (e.g. a background brighter
+          // than 100%): read it again next time, so it arrives once this
+          // laptop has updated, instead of passing it over for good.
+          result.skipped++;
+          result.problem ??= THEME_NEWER;
+          seen.retry(row);
           continue;
         }
         const spec = localSpec(d.spec, assets);

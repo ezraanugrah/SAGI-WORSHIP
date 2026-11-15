@@ -40,16 +40,19 @@ afterEach(async () => {
   await Promise.all(names.map((n) => deleteDB(n)));
 });
 /** One laptop: its own IndexedDB and browser storage, the shared server. */
-async function laptop(fetcher: typeof fetch = server.fetch) {
+async function laptop(
+  fetcher: typeof fetch = server.fetch,
+  storage: Storage = memory(),
+) {
   const name = `library-${crypto.randomUUID()}`;
   names.push(name);
   const songs = new Repository(writer.gate, name),
     media = new MediaRepository(writer.gate, name),
     themes = new ThemeRepository(writer.gate, name),
-    sync = new SongSync(config, songs, memory(), fetcher);
+    sync = new SongSync(config, songs, storage, fetcher);
   sync.library = libraryRepos(media, themes);
   await sync.signIn("tim@gereja.id", "rahasia");
-  return { name, songs, media, themes, sync };
+  return { name, songs, media, themes, sync, storage };
 }
 const ref = (p: Payload, kind: "image" | "video", duration?: number) =>
   ({
@@ -142,6 +145,75 @@ describe("media and themes sync with the same account as the songs", () => {
     // Nothing new on the next runs either side.
     expect((await a.sync.run()).media).toMatchObject({ pulled: 0, pushed: 0 });
     expect((await b.sync.run()).themes).toMatchObject({ pulled: 0, pushed: 0 });
+  });
+  it("a brighter theme an older SAGI passed over still arrives after that laptop updates", async () => {
+    const a = await laptop(),
+      storage = memory(),
+      b = await laptop(server.fetch, storage);
+    const asset = await file(a.media, "terang.png", "bright altar pixels");
+    const bright = imageTheme(asset);
+    if (bright.background.kind === "image") bright.background.dim = -0.5;
+    await a.themes.save("theme:terang", "Terang", bright, 0);
+    await a.sync.run();
+    // The older copy on laptop B read past that row without keeping it.
+    storage.setItem(
+      "sagi-sync-themes",
+      JSON.stringify({
+        email: "tim@gereja.id",
+        cursor: "2099-01-01T00:00:00.000Z",
+        known: {},
+      }),
+    );
+    const rb = await b.sync.run();
+    expect(rb.themes).toMatchObject({ pulled: 1, skipped: 0 });
+    const theme = (await b.themes.list()).themes.find(
+      (t) => t.id === "theme:terang",
+    )!;
+    expect(theme.spec.background).toMatchObject({ kind: "image", dim: -0.5 });
+    expect(
+      JSON.parse(storage.getItem("sagi-sync-themes")!).rescan,
+    ).toBeGreaterThan(0);
+    // Only once: later runs start from the cursor again.
+    expect((await b.sync.run()).themes).toMatchObject({ pulled: 0 });
+  });
+  it("a theme this laptop cannot read yet is read again next time, and the reason is shown", async () => {
+    const b = await laptop();
+    const solid = (color: string): ThemeSpec => ({
+      background: { kind: "solid", color },
+      type: structuredClone(defaultType),
+    });
+    // From a newer SAGI: a background kind this copy does not know.
+    server.tables.themes.set("theme:baru", {
+      id: "theme:baru",
+      data: {
+        name: "Baru",
+        spec: { ...solid("#111111"), background: { kind: "pattern" } },
+      },
+      version: 1,
+      deleted: false,
+      updated_at: "2026-11-11T10:00:00.000100+00:00",
+    });
+    // A later theme moves the newest-seen time well past that row.
+    server.tables.themes.set("theme:lain", {
+      id: "theme:lain",
+      data: { name: "Lain", spec: solid("#222222") },
+      version: 1,
+      deleted: false,
+      updated_at: "2026-11-11T12:00:00.000100+00:00",
+    });
+    const first = await b.sync.run();
+    expect(first.themes).toMatchObject({ pulled: 1, skipped: 1 });
+    expect(first.notes.join(" ")).toMatch(/Tema: tema dari versi SAGI/);
+    // This laptop updated and can read it now: the same row arrives.
+    server.tables.themes.get("theme:baru")!.data = {
+      name: "Baru",
+      spec: solid("#111111"),
+    };
+    const next = await b.sync.run();
+    expect(next.themes).toMatchObject({ pulled: 1, skipped: 0 });
+    expect(
+      (await b.themes.list()).themes.some((t) => t.id === "theme:baru"),
+    ).toBe(true);
   });
   it("moves a big video in 4 MiB chunks and stores a chunk only once", async () => {
     const a = await laptop(),
