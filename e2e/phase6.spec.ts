@@ -446,3 +446,42 @@ test("unsaved edits warn, failed theme writes rollback, and stale protocol canno
     }),
   ).toHaveCount(0);
 });
+test("Terang under Live Output brightens a song's picture theme on the projector at once", async ({
+  page,
+}) => {
+  await song(page);
+  const p = await output(page);
+  const panel = page.getByRole("region", { name: "LIVE projector control" }),
+    slider = panel.getByLabel("Kecerahan latar LIVE", { exact: true }),
+    shown = panel.getByTestId("live-brightness");
+  // A gradient theme has no picture to brighten.
+  await themes(page);
+  await page
+    .getByRole("button", { name: "Pilih tema Sunset", exact: true })
+    .click();
+  await apply(page);
+  await expect(slider).toBeDisabled();
+  await expect(shown).toHaveText("—");
+  await create(page, "Foto ibadah", "image");
+  await apply(page);
+  await expect(shown).toHaveText("65%");
+  await live(page, p);
+  await expect(p.locator(".theme-dim")).toHaveCSS("opacity", "0.35");
+  // Brighter than imported: the projector follows straight away.
+  await slider.fill("150");
+  await expect(shown).toHaveText("150%");
+  await expect(p.locator(".theme-background")).toHaveCSS(
+    "filter",
+    "brightness(1.5)",
+  );
+  await expect(p.locator(".theme-dim")).toHaveCSS("opacity", "0");
+  await expect(p.locator(".themed-lines")).toHaveText(lyric);
+  await page.screenshot({
+    path: test.info().outputPath("live-brightness.png"),
+  });
+  // Darker again.
+  await slider.fill("50");
+  await expect(shown).toHaveText("50%");
+  await expect(p.locator(".theme-dim")).toHaveCSS("opacity", "0.5");
+  await expect(p.locator(".theme-background")).toHaveCSS("filter", "none");
+});

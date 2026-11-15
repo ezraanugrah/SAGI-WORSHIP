@@ -278,8 +278,43 @@ export function Phase2Dashboard({
   const reliveRun = useRef(0);
   async function relive(patch: { fontSize?: number; outline?: number }) {
     onPrefsChange?.(patch);
-    const next = { ...latestPrefs.current, ...patch };
-    latestPrefs.current = next;
+    latestPrefs.current = { ...latestPrefs.current, ...patch };
+    await rebuildShown();
+  }
+  /**
+   * Kecerahan under Live Output: store the new brightness in the theme behind
+   * the slide on screen (a song's theme or Latar ayat), then show that item
+   * again on the same slide, like the size/outline sliders.
+   */
+  async function saveBrightness(themeId: string, dim: number) {
+    if (!editable) return;
+    try {
+      const theme = (await themeServices.repo.list()).themes.find(
+          (th) => th.id === themeId,
+        ),
+        background = theme?.spec.background;
+      if (
+        !theme ||
+        (background?.kind !== "image" && background?.kind !== "video") ||
+        background.dim === dim
+      )
+        return;
+      await themeServices.repo.save(
+        theme.id,
+        theme.name,
+        { ...theme.spec, background: { ...background, dim } },
+        theme.revision,
+      );
+      await themeServices.reload();
+    } catch (e) {
+      presentation.report(e);
+      return;
+    }
+    await rebuildShown();
+  }
+  /** Build what waits on the panel and what is LIVE again, same slide. */
+  async function rebuildShown() {
+    const next = latestPrefs.current;
     // What waits on the panel (not yet on the projector) gets the new style
     // too, so the panel shows what Go Live will send.
     const waiting = presentation.snapshot();
@@ -571,6 +606,7 @@ export function Phase2Dashboard({
               outline: prefs.outline ?? DEFAULT_OUTLINE_PX,
             }}
             onLyric={(patch) => void relive(patch)}
+            onBrightness={(themeId, dim) => void saveBrightness(themeId, dim)}
           />
         </div>
         <section className="library">

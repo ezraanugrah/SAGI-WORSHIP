@@ -3,7 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, X } from "lucide-react";
 import { frameText } from "../presentation/models";
 import { themeFor } from "../presentation/appearance";
-import { backgroundIdentity } from "../themes/models";
+import {
+  BRIGHTNESS_MAX,
+  BRIGHTNESS_MIN,
+  backgroundBrightness,
+  backgroundIdentity,
+  dimForBrightness,
+} from "../themes/models";
 import {
   LYRIC_MAX_PX,
   OUTLINE_MAX_PX,
@@ -29,6 +35,7 @@ export function LiveControls({
   editable,
   lyric,
   onLyric,
+  onBrightness,
 }: {
   controller: PresentationController;
   state: PresentationState;
@@ -37,6 +44,11 @@ export function LiveControls({
   lyric: { fontSize: number; outline: number };
   /** Save a new size/outline and show the LIVE slide with it. */
   onLyric: (patch: LyricPatch) => void;
+  /**
+   * Save a new brightness for the picture/video background on screen (the
+   * song's theme or Latar ayat) and show the slide again with it.
+   */
+  onBrightness?: (themeId: string, dim: number) => void;
 }) {
   const region = useRef<HTMLElement>(null);
   usePresentationShortcuts(controller, editable);
@@ -72,6 +84,15 @@ export function LiveControls({
         }
       : undefined;
   const frame = shown?.deck.frames[shown.index];
+  // The background on screen: only a picture/video can be made brighter.
+  const shownTheme = shown ? themeFor(shown.deck, shown.index) : undefined,
+    shownBackground = shownTheme?.spec.background,
+    picture =
+      shownBackground?.kind === "image" || shownBackground?.kind === "video"
+        ? shownBackground
+        : null,
+    pictureTheme = picture ? shownTheme!.id : null,
+    pictureDim = picture?.dim ?? 0;
   // Size and outline sliders (1–100 %): shown at once, saved after a pause
   // so dragging does not rebuild the LIVE slide on every step.
   const [size, setSize] = useState(() =>
@@ -80,7 +101,14 @@ export function LiveControls({
     [outline, setOutline] = useState(() =>
       percentOf(lyric.outline, OUTLINE_MAX_PX),
     ),
-    commit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    [light, setLight] = useState(() => backgroundBrightness(pictureDim)),
+    commit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
+    lightCommit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () => setLight(backgroundBrightness(pictureDim)),
+    [pictureDim, pictureTheme],
+  );
+  useEffect(() => () => clearTimeout(lightCommit.current), []);
   useEffect(
     () => setSize(percentOf(lyric.fontSize, LYRIC_MAX_PX)),
     [lyric.fontSize],
@@ -286,6 +314,39 @@ export function LiveControls({
               }}
             />
             <output>{outline}%</output>
+          </label>
+          <label
+            className="foot-range"
+            title={
+              picture
+                ? t("Kecerahan latar gambar/video (100% = sesuai aslinya)")
+                : t("Kecerahan hanya untuk latar gambar/video")
+            }
+          >
+            {t("Terang")}
+            <input
+              type="range"
+              aria-label="Kecerahan latar LIVE"
+              min={BRIGHTNESS_MIN}
+              max={BRIGHTNESS_MAX}
+              step={5}
+              value={picture ? light : 100}
+              disabled={!editable || !picture || !onBrightness}
+              onChange={(e) => {
+                const value = Number(e.target.value),
+                  themeId = pictureTheme;
+                setLight(value);
+                clearTimeout(lightCommit.current);
+                if (themeId)
+                  lightCommit.current = setTimeout(
+                    () => onBrightness?.(themeId, dimForBrightness(value)),
+                    250,
+                  );
+              }}
+            />
+            <output data-testid="live-brightness">
+              {picture ? `${light}%` : "—"}
+            </output>
           </label>
           <button
             className="button secondary edit-open"

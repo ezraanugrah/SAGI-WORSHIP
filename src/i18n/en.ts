@@ -302,7 +302,11 @@ export const EN: Record<string, string> = {
   "ketentuan ESV API": "ESV API terms",
   "Key ESV dan cache dihapus.": "ESV key and cache cleared.",
   "Key TB2 dan cache dihapus.": "TB2 key and cache cleared.",
+  "Kecerahan hanya untuk latar gambar/video":
+    "Brightness works only on picture/video backgrounds",
   "Kecerahan latar": "Background brightness",
+  "Kecerahan latar gambar/video (100% = sesuai aslinya)":
+    "Picture/video background brightness (100% = as imported)",
   "Khusus ayat; tidak ikut tema di Themes.":
     "Verses only; Themes do not change it.",
   Kiri: "Left",
@@ -663,6 +667,7 @@ export const EN: Record<string, string> = {
   'TB dipakai untuk ibadah non-komersial, per perikop, dengan atribusi "TB © LAI 1974" di setiap slide.':
     'TB is used for non-commercial worship, per passage, with "TB © LAI 1974" credited on every slide.',
   "Tebal outline hitam lirik": "Thickness of the black lyric outline",
+  Terang: "Bright",
   "Teks berjalan untuk jemaat": "Scrolling text for the congregation",
   "Teks diambil per perikop dari sumber resmi. Pengaturan dan API key hanya disimpan di browser ini (tidak ikut backup). Hanya ayat yang dipilih yang diambil, maks. {n} ayat per versi, terhapus otomatis setelah 30 hari. Tanpa internet, ayat yang belum tersimpan memakai AYT/KJV.":
     "Text is fetched per passage from the official sources. Settings and API keys stay in this browser only (not in backups). Only the chosen verses are fetched, max. {n} verses per version, removed automatically after 30 days. Offline, verses not stored yet use AYT/KJV.",
