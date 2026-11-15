@@ -10,6 +10,11 @@ export class Transport {
     private pairing: Pairing,
     private peer: () => Window | null,
     private onMessage: (message: Message) => void,
+    /**
+     * A message for this pairing that this copy cannot read (another SAGI
+     * version): reported instead of dropped without a word.
+     */
+    private onUnreadable?: () => void,
   ) {
     try {
       this.channel = new BroadcastChannel(`sagi-projector:${pairing.pair}`);
@@ -20,7 +25,15 @@ export class Transport {
     window.addEventListener("message", this.listener);
   }
   private receive(data: unknown) {
-    if (validMessage(data) && matches(data, this.pairing)) this.onMessage(data);
+    if (validMessage(data)) {
+      if (matches(data, this.pairing)) this.onMessage(data);
+    } else if (
+      this.onUnreadable &&
+      !!data &&
+      typeof data === "object" &&
+      matches(data as Message, this.pairing)
+    )
+      this.onUnreadable();
   }
   send(message: Message) {
     try {

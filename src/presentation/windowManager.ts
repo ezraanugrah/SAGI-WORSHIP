@@ -27,6 +27,10 @@ export type ScreenChoice = {
   /** Built into the laptop. */
   isInternal?: boolean;
 };
+declare const __SAGI_BUILD__: string | undefined;
+/** This copy of SAGI: a new value for every build (vite.config.ts). */
+export const SAGI_BUILD =
+  typeof __SAGI_BUILD__ === "string" ? __SAGI_BUILD__ : "dev";
 /** Name of the audience window, shared across reloads of the operator page. */
 export const PROJECTOR_WINDOW = "SAGI_Projector";
 export class WindowManager {
@@ -181,6 +185,13 @@ export class WindowManager {
   open(screen?: ScreenChoice) {
     this.authorized();
     const url = new URL(location.href);
+    // The build sits in the address, not only in the #hash. Same copy of
+    // SAGI: only the #hash changes, so an open projector window re-pairs in
+    // place and stays fullscreen. After SAGI updated itself (this page
+    // reloaded, the projector window did not), the address differs and the
+    // projector window loads again, so it never keeps running the old copy
+    // (an old copy silently drops slides it cannot read).
+    url.searchParams.set("build", SAGI_BUILD);
     url.hash = `/projector?${new URLSearchParams(this.pairing)}`;
     if (this.output && !this.output.closed) {
       this.output.focus();

@@ -160,6 +160,11 @@ export default function ProjectorApp() {
           void fullscreen();
         }
       },
+      () =>
+        send(
+          "ERROR",
+          "Jendela proyektor memakai versi SAGI yang berbeda. Tutup jendela proyektor, lalu klik Go Live lagi.",
+        ),
     );
     transport.current = endpoint;
     const timer = setInterval(() => {

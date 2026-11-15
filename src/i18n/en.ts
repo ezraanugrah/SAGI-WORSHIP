@@ -568,6 +568,8 @@ export const EN: Record<string, string> = {
   "Pemilihan layar tidak tersedia/ditolak":
     "Screen choice is unavailable/refused",
   "Pindahkan jendela secara manual.": "Move the window by hand.",
+  "Jendela proyektor memakai versi SAGI yang berbeda. Tutup jendela proyektor, lalu klik Go Live lagi.":
+    "The projector window runs a different SAGI version. Close the projector window, then click Go Live again.",
   "Jendela proyektor terbuka di layar laptop. Klik “Layar” sekali agar SAGI selalu membukanya di layar proyektor, atau geser jendela itu ke layar proyektor lalu klik Fullscreen di sana.":
     "The projector window opened on the laptop screen. Click “Screen” once so SAGI always opens it on the projector screen, or drag that window to the projector screen and click Fullscreen there.",
   "Buka atau sambungkan ulang jendela proyektor":

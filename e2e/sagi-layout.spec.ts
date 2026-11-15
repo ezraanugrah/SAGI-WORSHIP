@@ -1061,6 +1061,53 @@ test("after SAGI reloads, Go Live still reaches the projector window that is ope
   ).toBe(true);
 });
 
+test("after SAGI updates itself, Go Live loads the open projector window again so it runs the new copy", async ({
+  page,
+  context,
+}) => {
+  await song(page, "Lagu pertama", ["Baris lagu pertama."]);
+  await song(page, "Lagu kedua", ["Baris lagu kedua."]);
+  await preview(page, "Lagu pertama");
+  const popup = page.waitForEvent("popup");
+  await page.getByRole("button", { name: "Go Live", exact: true }).click();
+  const projector = await popup;
+  await expect(projector.locator(".slide-lines")).toHaveText(
+    "Baris lagu pertama.",
+  );
+  expect(new URL(projector.url()).searchParams.get("build")).toBeTruthy();
+  // Pretend the projector window still runs the copy from before an update.
+  await projector.evaluate(() => {
+    const url = new URL(location.href);
+    url.searchParams.set("build", "old-copy");
+    history.replaceState(history.state, "", url.href);
+    (window as unknown as { oldCopy: boolean }).oldCopy = true;
+  });
+  // The operator page reloads with the new copy; the projector stays open.
+  await page.reload();
+  await preview(page, "Lagu kedua");
+  const goLive = page.getByRole("button", { name: "Go Live", exact: true });
+  await expect(goLive).toBeEnabled();
+  let opened = false;
+  page.on("popup", () => (opened = true));
+  page.once("dialog", (d) => void d.accept());
+  await goLive.click();
+  // Same window, loaded again with the operator's copy, showing the slide.
+  await expect(projector.locator(".slide-lines")).toHaveText(
+    "Baris lagu kedua.",
+  );
+  await expect(page.getByTestId("connection-status")).toHaveText("Tersinkron");
+  expect(opened).toBe(false);
+  expect(context.pages()).toHaveLength(2);
+  expect(new URL(projector.url()).searchParams.get("build")).not.toBe(
+    "old-copy",
+  );
+  expect(
+    await projector.evaluate(
+      () => (window as unknown as { oldCopy?: boolean }).oldCopy,
+    ),
+  ).toBeUndefined();
+});
+
 /** Pretend a laptop plus an HDMI projector in "Extend desktop" mode. */
 async function twoScreens(page: Page, permission: "granted" | "prompt") {
   await page.addInitScript((permission) => {

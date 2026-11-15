@@ -12,6 +12,9 @@ const sabda = {
   },
 };
 export default defineConfig({
+  // Differs for every build: the projector window compares it with the
+  // operator's so both always run the same copy (see windowManager.ts).
+  define: { __SAGI_BUILD__: JSON.stringify(Date.now().toString(36)) },
   server: { proxy: sabda },
   preview: { proxy: sabda },
   plugins: [
