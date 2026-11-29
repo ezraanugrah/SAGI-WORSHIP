@@ -23,7 +23,15 @@ import { usePresentation } from "./hooks/usePresentation";
 import { useWriter } from "./hooks/useWorkspace";
 import { useScreenWakeLock } from "./hooks/useScreenWakeLock";
 import { ProjectorBar } from "./components/ProjectorBar";
-import type { ScreenChoice } from "./presentation/windowManager";
+import { SAGI_BUILD, type ScreenChoice } from "./presentation/windowManager";
+import {
+  CANONICAL_HOST,
+  buildLabel,
+  forceLatest,
+  isNewer,
+  isSnapshotHost,
+  serverBuild,
+} from "./appUpdate";
 import { LiveToolbar } from "./components/LiveToolbar";
 import { Phase2Dashboard } from "./components/Phase2Dashboard";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -95,7 +103,58 @@ export default function App() {
     [updating, setUpdating] = useState(false),
     // Seconds until the new version installs itself; "Nanti" stops it.
     [autoIn, setAutoIn] = useState<number | null>(null),
-    [later, setLater] = useState(false);
+    [later, setLater] = useState(false),
+    [versionCheck, setVersionCheck] = useState<{
+      busy: boolean;
+      message: string;
+    }>({ busy: false, message: "" });
+  // Ask the server which SAGI is newest (every few minutes and when the
+  // window comes back): a laptop whose offline copy did not notice a new
+  // version still gets the update banner.
+  useEffect(() => {
+    let active = true;
+    const check = async () => {
+      if (!navigator.onLine) return;
+      const server = await serverBuild();
+      if (active && isNewer(server))
+        setUpdate((current) => current ?? (() => forceLatest()));
+    };
+    const first = setTimeout(check, 5000);
+    const timer = setInterval(check, 5 * 60 * 1000);
+    window.addEventListener("focus", check);
+    window.addEventListener("online", check);
+    return () => {
+      active = false;
+      clearTimeout(first);
+      clearInterval(timer);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("online", check);
+    };
+  }, []);
+  async function checkVersion() {
+    setVersionCheck({ busy: true, message: "" });
+    const server = await serverBuild();
+    if (!server)
+      setVersionCheck({
+        busy: false,
+        message: t(
+          "Server SAGI tidak bisa dihubungi. Periksa internet laptop ini lalu coba lagi.",
+        ),
+      });
+    else if (isNewer(server)) {
+      setUpdate((current) => current ?? (() => forceLatest()));
+      setVersionCheck({
+        busy: false,
+        message: t(
+          "Versi baru ditemukan. Klik “Muat versi baru” di atas (atau tunggu dipasang otomatis).",
+        ),
+      });
+    } else
+      setVersionCheck({
+        busy: false,
+        message: t("Laptop ini sudah memakai versi terbaru."),
+      });
+  }
   // Screen picked in the top bar; the toolbar's Live button opens there.
   const [screen, setScreen] = useState<ScreenChoice | undefined>();
   const pending = useRef(Promise.resolve());
@@ -256,7 +315,13 @@ export default function App() {
           <span className="brand-word">
             Sagi<b>Worship</b>
           </span>
-          <span className="version">v0.7.1</span>
+          <span
+            className="version"
+            data-testid="build-label"
+            title={`${t("Versi SAGI")} · ${SAGI_BUILD}`}
+          >
+            v0.7.1 · {buildLabel()}
+          </span>
         </a>
         <nav className="menu" aria-label="Navigasi utama">
           <a className={page === "dashboard" ? "nav active" : "nav"} href="#/">
@@ -403,6 +468,15 @@ export default function App() {
               </button>
             </div>
           )}
+          {isSnapshotHost() && (
+            <div className="alert" role="alert" data-testid="snapshot-host">
+              {t(
+                "Ini salinan lama SAGI ({host}) yang tidak pernah diperbarui dan menyimpan data terpisah. Buka alamat SAGI yang benar:",
+                { host: location.hostname },
+              )}{" "}
+              <a href={`https://${CANONICAL_HOST}`}>{CANONICAL_HOST}</a>
+            </div>
+          )}
           {update && (
             <div className="notice update-banner" role="status">
               <span>
@@ -464,6 +538,35 @@ export default function App() {
             />
           ) : (
             <div className="settings-grid">
+              <section
+                className="panel settings-panel"
+                aria-label={t("Versi SAGI")}
+              >
+                <PanelTitle icon={<RotateCcw size={18} />}>
+                  {t("Versi SAGI")}
+                </PanelTitle>
+                <p>
+                  {t("Versi di laptop ini")}: <strong>{buildLabel()}</strong>{" "}
+                  <small>({SAGI_BUILD})</small>
+                </p>
+                <p className="field-help">
+                  {t(
+                    "Bandingkan dengan laptop lain: bila berbeda, klik Periksa pembaruan di laptop yang lebih lama.",
+                  )}
+                </p>
+                <button
+                  className="button secondary"
+                  disabled={versionCheck.busy}
+                  onClick={() => void checkVersion()}
+                >
+                  {versionCheck.busy ? t("Memeriksa…") : t("Periksa pembaruan")}
+                </button>
+                {versionCheck.message && (
+                  <p role="status" data-testid="version-status">
+                    {versionCheck.message}
+                  </p>
+                )}
+              </section>
               <AdvancedSettings
                 services={themeServices}
                 controller={presentation}

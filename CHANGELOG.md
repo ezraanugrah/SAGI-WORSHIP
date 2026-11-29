@@ -284,6 +284,14 @@ Tata letak mengikuti gambar referensi dengan warna gelap/oranye yang sama. Data,
 - Bila ada dua layar tetapi izin belum diberikan, setelah Go Live muncul pesan: jendela proyektor terbuka di layar laptop; klik **Layar** sekali, atau geser jendela ke layar proyektor lalu klik Fullscreen di sana. Bila hanya satu layar terdeteksi saat klik Layar, SAGI menyarankan menyambungkan HDMI dan memilih Extend desktop.
 - Tes: unit test pemilihan layar (eksternal, diingat, kembali bila layar hilang) dan E2E dua layar (layar proyektor dipilih otomatis, Go Live membuka di koordinat layar proyektor, pilihan diingat; tanpa izin muncul petunjuk).
 
+### Pembaruan sampai ke setiap laptop
+
+- **Label versi** di kiri atas (di bawah nama SAGI), misalnya "v0.7.1 · 29 Nov 10.21": tanggal dan jam versi itu dibuat. Bandingkan antar laptop; laptop dengan tanggal lebih lama belum terbarui.
+- **Pemeriksaan ke server**: setiap 5 menit, saat jendela SAGI difokuskan, dan saat internet kembali, SAGI menanyakan versi terbaru ke server (`/version.json`). Bila berbeda, banner "Versi baru SAGI tersedia" muncul walaupun salinan offline di laptop itu tidak menyadarinya. **Muat versi baru** kini selalu berhasil: bila salinan offline tidak berganti dalam beberapa detik, salinan itu dihapus (data tersimpan tetap ada) dan halaman dimuat langsung dari server.
+- **Pengaturan › Versi SAGI**: versi laptop ini dan tombol **Periksa pembaruan** ("sudah versi terbaru", "versi baru ditemukan", atau "server tidak bisa dihubungi").
+- **Peringatan alamat lama**: bila SAGI dibuka dari alamat salinan Vercel (mis. `sagi-worship-xxxx-….vercel.app`) yang tidak pernah diperbarui dan menyimpan data terpisah, muncul peringatan dengan tautan ke sagi-worship.vercel.app.
+- Tes: unit test (tanggal versi, perbandingan, alamat salinan) dan E2E (versi terbaru, versi baru di server → banner → Muat versi baru memuat ulang dari server).
+
 ## [0.7.1] — 10 November 2026
 
 Perbaikan stabilitas layar proyektor dan kontrol LIVE (P0) dari audit dual-display, untuk pemakaian lewat Chrome di laptop macOS/Windows dengan proyektor dalam mode **Extend Display**. Tidak ada fitur baru di luar cakupan ini.

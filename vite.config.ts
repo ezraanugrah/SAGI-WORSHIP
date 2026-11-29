@@ -11,13 +11,27 @@ const sabda = {
       path.replace(/^\/api\/sabda/, "/api/passage.php"),
   },
 };
+// Differs for every build: the projector window compares it with the
+// operator's so both always run the same copy (see windowManager.ts), and
+// every laptop compares it with /version.json to find newer versions.
+const build = Date.now().toString(36);
 export default defineConfig({
-  // Differs for every build: the projector window compares it with the
-  // operator's so both always run the same copy (see windowManager.ts).
-  define: { __SAGI_BUILD__: JSON.stringify(Date.now().toString(36)) },
+  define: { __SAGI_BUILD__: JSON.stringify(build) },
   server: { proxy: sabda },
   preview: { proxy: sabda },
   plugins: [
+    {
+      // /version.json: the newest build id, never cached (see appUpdate.ts).
+      name: "sagi-version",
+      apply: "build",
+      generateBundle() {
+        this.emitFile({
+          type: "asset",
+          fileName: "version.json",
+          source: JSON.stringify({ build }),
+        });
+      },
+    },
     react(),
     tailwindcss(),
     VitePWA({

@@ -572,6 +572,20 @@ export const EN: Record<string, string> = {
     "The projector window runs a different SAGI version. Close the projector window, then click Go Live again.",
   "Jendela proyektor terbuka di layar laptop. Klik “Layar” sekali agar SAGI selalu membukanya di layar proyektor, atau geser jendela itu ke layar proyektor lalu klik Fullscreen di sana.":
     "The projector window opened on the laptop screen. Click “Screen” once so SAGI always opens it on the projector screen, or drag that window to the projector screen and click Fullscreen there.",
+  "Versi SAGI": "SAGI version",
+  "Versi di laptop ini": "Version on this laptop",
+  "Bandingkan dengan laptop lain: bila berbeda, klik Periksa pembaruan di laptop yang lebih lama.":
+    "Compare with the other laptops: if it differs, click Check for updates on the older one.",
+  "Periksa pembaruan": "Check for updates",
+  "Memeriksa…": "Checking…",
+  "Server SAGI tidak bisa dihubungi. Periksa internet laptop ini lalu coba lagi.":
+    "The SAGI server cannot be reached. Check this laptop's internet and try again.",
+  "Versi baru ditemukan. Klik “Muat versi baru” di atas (atau tunggu dipasang otomatis).":
+    "A new version was found. Click “Load new version” above (or wait for it to install itself).",
+  "Laptop ini sudah memakai versi terbaru.":
+    "This laptop already runs the newest version.",
+  "Ini salinan lama SAGI ({host}) yang tidak pernah diperbarui dan menyimpan data terpisah. Buka alamat SAGI yang benar:":
+    "This is an old copy of SAGI ({host}) that never updates and keeps separate data. Open the right SAGI address:",
   "Buka atau sambungkan ulang jendela proyektor":
     "Open or reconnect the projector window",
   "Tampilkan slide Preview ke jemaat (membuka jendela proyektor)":
