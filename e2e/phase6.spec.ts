@@ -485,3 +485,61 @@ test("Terang under Live Output brightens a song's picture theme on the projector
   await expect(p.locator(".theme-dim")).toHaveCSS("opacity", "0.5");
   await expect(p.locator(".theme-background")).toHaveCSS("filter", "none");
 });
+test("Terang is saved on this laptop: closing SAGI right after moving it and opening it again keeps it", async ({
+  page,
+  context,
+}) => {
+  const control = (pg: Page) =>
+    pg.getByRole("region", { name: "LIVE projector control" });
+  await song(page);
+  const p = await output(page);
+  await create(page, "Foto ibadah", "image");
+  await apply(page);
+  await expect(control(page).getByTestId("live-brightness")).toHaveText("65%");
+  await live(page, p);
+  const slider = control(page).getByLabel("Kecerahan latar LIVE", {
+    exact: true,
+  });
+  await slider.fill("150");
+  await expect(p.locator(".theme-background")).toHaveCSS(
+    "filter",
+    "brightness(1.5)",
+  );
+  // Moved once more and SAGI closed straight away (operator and projector).
+  await slider.fill("120");
+  await page.close();
+  await p.close();
+  const again = await context.newPage();
+  await again.goto("/");
+  await expect(
+    again.getByRole("button", { name: "Tambah lagu", exact: true }),
+  ).toBeEnabled();
+  // The song prepared afresh with that theme shows this laptop's Terang…
+  await again.getByRole("tab", { name: /Songs/ }).click();
+  await again
+    .getByTestId("song-row")
+    .getByRole("button", { name: /^Theme rehearsal/ })
+    .click();
+  await previewReady(again);
+  await expect(control(again).getByTestId("live-brightness")).toHaveText(
+    "120%",
+  );
+  // …and so does the projector after Go Live.
+  const p2 = await output(again);
+  again.once("dialog", (d) => d.accept());
+  await again.getByRole("button", { name: "Go Live", exact: true }).click();
+  await expect(p2.locator(".themed-lines")).toHaveText(lyric);
+  await expect(p2.locator(".theme-background")).toHaveCSS(
+    "filter",
+    "brightness(1.2)",
+  );
+  await expect(p2.locator(".theme-dim")).toHaveCSS("opacity", "0");
+  // Kept in this browser only, as one value for that theme.
+  expect(
+    Object.values(
+      await again.evaluate(() =>
+        JSON.parse(localStorage.getItem("sagi.backgroundBrightness") ?? "{}"),
+      ),
+    ),
+  ).toEqual([-0.2]);
+});

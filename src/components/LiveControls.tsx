@@ -45,8 +45,9 @@ export function LiveControls({
   /** Save a new size/outline and show the LIVE slide with it. */
   onLyric: (patch: LyricPatch) => void;
   /**
-   * Save a new brightness for the picture/video background on screen (the
-   * song's theme or Latar ayat) and show the slide again with it.
+   * A new brightness for the picture/video background on screen (the song's
+   * theme or Latar ayat), on every move of the slider: saved at once, and
+   * the slide shown again with it once the slider rests.
    */
   onBrightness?: (themeId: string, dim: number) => void;
 }) {
@@ -102,13 +103,11 @@ export function LiveControls({
       percentOf(lyric.outline, OUTLINE_MAX_PX),
     ),
     [light, setLight] = useState(() => backgroundBrightness(pictureDim)),
-    commit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
-    lightCommit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    commit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(
     () => setLight(backgroundBrightness(pictureDim)),
     [pictureDim, pictureTheme],
   );
-  useEffect(() => () => clearTimeout(lightCommit.current), []);
   useEffect(
     () => setSize(percentOf(lyric.fontSize, LYRIC_MAX_PX)),
     [lyric.fontSize],
@@ -335,15 +334,10 @@ export function LiveControls({
               value={picture ? light : 100}
               disabled={!editable || !picture || !onBrightness}
               onChange={(e) => {
-                const value = Number(e.target.value),
-                  themeId = pictureTheme;
+                const value = Number(e.target.value);
                 setLight(value);
-                clearTimeout(lightCommit.current);
-                if (themeId)
-                  lightCommit.current = setTimeout(
-                    () => onBrightness?.(themeId, dimForBrightness(value)),
-                    250,
-                  );
+                if (pictureTheme)
+                  onBrightness?.(pictureTheme, dimForBrightness(value));
               }}
             />
             <output data-testid="live-brightness">

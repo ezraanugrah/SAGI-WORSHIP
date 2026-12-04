@@ -301,11 +301,19 @@ export function Phase2Dashboard({
    * again on the same slide, like the size/outline sliders. Kept on this
    * laptop only (see localBrightness.ts): the theme itself is not changed,
    * so it no longer syncs over the other laptops' own brightness.
+   *
+   * Saved on every move, so closing or reloading SAGI right after moving the
+   * slider still keeps it; the slides are rebuilt once the slider rests.
    */
-  async function saveBrightness(themeId: string, dim: number) {
+  const brightnessRebuild = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  useEffect(() => () => clearTimeout(brightnessRebuild.current), []);
+  function saveBrightness(themeId: string, dim: number) {
     if (!editable) return;
     setLocalBrightness(themeId, dim);
-    await rebuildShown();
+    clearTimeout(brightnessRebuild.current);
+    brightnessRebuild.current = setTimeout(() => void rebuildShown(), 250);
   }
   /** Build what waits on the panel and what is LIVE again, same slide. */
   async function rebuildShown() {
@@ -601,7 +609,7 @@ export function Phase2Dashboard({
               outline: prefs.outline ?? DEFAULT_OUTLINE_PX,
             }}
             onLyric={(patch) => void relive(patch)}
-            onBrightness={(themeId, dim) => void saveBrightness(themeId, dim)}
+            onBrightness={saveBrightness}
           />
         </div>
         <section className="library">
