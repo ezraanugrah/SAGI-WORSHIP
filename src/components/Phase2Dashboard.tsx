@@ -12,6 +12,10 @@ import type { useMedia } from "../hooks/useMedia";
 import { BibleLibrary } from "./BibleLibrary";
 import { ScriptureBackground } from "./ScriptureBackground";
 import { SCRIPTURE_THEME_ID, type ThemeSpec } from "../themes/models";
+import {
+  setLocalBrightness,
+  withLocalAppearance,
+} from "../themes/localBrightness";
 import { applyOnline, loadSettings } from "../scriptures/online";
 import { useFolderWatch } from "../hooks/useFolderWatch";
 import { useSongSync } from "../hooks/useSongSync";
@@ -183,11 +187,14 @@ export function Phase2Dashboard({
         signal,
       );
       if (signal?.aborted) return null;
-      const appearance = await resolveAppearance(
-        themeServices.repo,
-        resolved,
-        selection,
-        override,
+      // Terang: this laptop's own brightness for picture backgrounds.
+      const appearance = await withLocalAppearance(
+        await resolveAppearance(
+          themeServices.repo,
+          resolved,
+          selection,
+          override,
+        ),
       );
       return { resolved, appearance };
     } catch (e) {
@@ -242,6 +249,13 @@ export function Phase2Dashboard({
       spec,
       current?.revision ?? 0,
     );
+    // A new picture or brightness chosen here shows as chosen on this
+    // laptop too, instead of under an earlier Terang.
+    if (
+      JSON.stringify(current?.spec.background) !==
+      JSON.stringify(spec.background)
+    )
+      setLocalBrightness(SCRIPTURE_THEME_ID, undefined);
     await themeServices.reload();
     const { preview: shown, live } = presentation.snapshot();
     let selection = lastSelection.current;
@@ -282,34 +296,15 @@ export function Phase2Dashboard({
     await rebuildShown();
   }
   /**
-   * Kecerahan under Live Output: store the new brightness in the theme behind
-   * the slide on screen (a song's theme or Latar ayat), then show that item
-   * again on the same slide, like the size/outline sliders.
+   * Terang under Live Output: remember this laptop's brightness for the
+   * background on screen (a song's theme or Latar ayat), then show that item
+   * again on the same slide, like the size/outline sliders. Kept on this
+   * laptop only (see localBrightness.ts): the theme itself is not changed,
+   * so it no longer syncs over the other laptops' own brightness.
    */
   async function saveBrightness(themeId: string, dim: number) {
     if (!editable) return;
-    try {
-      const theme = (await themeServices.repo.list()).themes.find(
-          (th) => th.id === themeId,
-        ),
-        background = theme?.spec.background;
-      if (
-        !theme ||
-        (background?.kind !== "image" && background?.kind !== "video") ||
-        background.dim === dim
-      )
-        return;
-      await themeServices.repo.save(
-        theme.id,
-        theme.name,
-        { ...theme.spec, background: { ...background, dim } },
-        theme.revision,
-      );
-      await themeServices.reload();
-    } catch (e) {
-      presentation.report(e);
-      return;
-    }
+    setLocalBrightness(themeId, dim);
     await rebuildShown();
   }
   /** Build what waits on the panel and what is LIVE again, same slide. */

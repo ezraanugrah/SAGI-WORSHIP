@@ -292,6 +292,13 @@ Tata letak mengikuti gambar referensi dengan warna gelap/oranye yang sama. Data,
 - **Peringatan alamat lama**: bila SAGI dibuka dari alamat salinan Vercel (mis. `sagi-worship-xxxx-….vercel.app`) yang tidak pernah diperbarui dan menyimpan data terpisah, muncul peringatan dengan tautan ke sagi-worship.vercel.app.
 - Tes: unit test (tanggal versi, perbandingan, alamat salinan) dan E2E (versi terbaru, versi baru di server → banner → Muat versi baru memuat ulang dari server).
 
+### Terang per laptop: tiap laptop mengatur terang proyektornya sendiri
+
+- **Diperbaiki:** slider **Terang** di bawah Live Output menyimpan nilainya ke dalam tema, padahal tema ikut sinkron ke semua laptop. Akibatnya laptop-laptop saling menimpa: Terang yang diatur di satu laptop berubah lagi karena laptop lain, sehingga tidak pernah tersimpan.
+- Kini Terang disimpan **per laptop** (di browser laptop itu, seperti pilihan Layar dan bahasa) untuk tiap tema, sama seperti Ukuran dan Outline. Tiap operator menentukan sendiri seberapa terang latar gambar/video di proyektornya; proyektor langsung ikut, dan nilainya tetap dipakai saat tema itu dipakai lagi di laptop itu.
+- Tema tidak diubah oleh Terang, jadi tidak ada lagi yang terkirim lewat sinkron. Kecerahan di editor tema dan di **Scriptures › Latar ayat** tetap menjadi nilai awal tema untuk semua laptop; bila diubah di sebuah laptop, Terang laptop itu untuk tema tersebut kembali mengikuti nilai baru.
+- Tes: unit test penyimpanan Terang per laptop (`src/themes/localBrightness.test.ts`) dan E2E dua laptop (laptop A 150%, laptop B 50%, setelah sinkron proyektor masing-masing tetap dan tema di server tidak berubah). Tes E2E ini gagal di kode sebelumnya. Total 261 unit dan 109 E2E lulus.
+
 ## [0.7.1] — 10 November 2026
 
 Perbaikan stabilitas layar proyektor dan kontrol LIVE (P0) dari audit dual-display, untuk pemakaian lewat Chrome di laptop macOS/Windows dengan proyektor dalam mode **Extend Display**. Tidak ada fitur baru di luar cakupan ini.

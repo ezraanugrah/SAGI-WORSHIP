@@ -7,7 +7,9 @@ import {
 } from "@playwright/test";
 import { createFakeSupabase } from "../src/sync/fakeSupabase";
 import { imageFile, videoFile } from "./mediaFixtures";
-import { createTheme } from "./themeHelpers";
+import { APPLY_THEME, createTheme } from "./themeHelpers";
+import { projectorWindow } from "./projectorHelpers";
+import { previewReady } from "./previewHelpers";
 import { activeSchedule, dragToWeek, openWeek } from "./dragHelpers";
 // Two laptops (two separate browser profiles) share one mocked Supabase
 // server. A song added on one shows up in Musik on the other, and so on.
@@ -243,6 +245,102 @@ test("media and themes follow the same account to the other laptop", async ({
   await b.context.close();
 });
 
+test("Terang is each laptop's own: brightening on one laptop leaves the other's projector and the synced theme alone", async ({
+  browser,
+}) => {
+  test.setTimeout(180000);
+  const fake = createFakeSupabase({ "tim@gereja.id": "rahasia" });
+  const a = await laptop(browser, fake),
+    b = await laptop(browser, fake);
+  await signIn(a.page);
+  await signIn(b.page);
+  await expect(panel(a.page)).toContainText("Tersinkron");
+  await expect(panel(b.page)).toContainText("Tersinkron");
+  // A picture theme made on laptop A reaches laptop B.
+  await createTheme(
+    a.page,
+    "Tema Terang",
+    "image",
+    await imageFile(a.page, "latar-terang.png", "#2d8a4e"),
+  );
+  await expect.poll(() => fake.tables.themes.size, { timeout: 20000 }).toBe(1);
+  const serverDim = () =>
+    [...fake.tables.themes.values()].map(
+      (r) =>
+        (r.data as { spec: { background: { dim: number } } }).spec.background
+          .dim,
+    );
+  expect(serverDim()).toEqual([0.35]);
+  // Each laptop shows its own song with that theme on its own projector.
+  async function onAir(page: Page, title: string) {
+    await page.getByRole("tab", { name: "Songs", exact: true }).click();
+    await addSong(page, title);
+    await row(page, title)
+      .getByRole("button", { name: new RegExp(`^${title}`) })
+      .click();
+    await previewReady(page);
+    const p = await projectorWindow(page);
+    await page.getByRole("tab", { name: /Themes/ }).click();
+    const theme = page.getByRole("button", {
+      name: "Pilih tema Tema Terang",
+      exact: true,
+    });
+    await expect(theme).toBeVisible({ timeout: 30000 });
+    await theme.click();
+    await page.getByRole("button", { name: APPLY_THEME, exact: true }).click();
+    const control = page.getByRole("region", {
+      name: "LIVE projector control",
+    });
+    await expect(control.locator(".themed-lines")).toBeVisible();
+    await expect(control.getByTestId("live-brightness")).toHaveText("65%");
+    await page.getByRole("button", { name: "Go Live", exact: true }).click();
+    await expect(p.locator(".themed-lines")).toBeVisible();
+    await expect(p.locator(".theme-dim")).toHaveCSS("opacity", "0.35");
+    return {
+      p,
+      slider: control.getByLabel("Kecerahan latar LIVE", { exact: true }),
+      shown: control.getByTestId("live-brightness"),
+    };
+  }
+  const onA = await onAir(a.page, "Lagu Terang A"),
+    onB = await onAir(b.page, "Lagu Terang B");
+  // Laptop A brightens its projector, laptop B darkens its own.
+  await onA.slider.fill("150");
+  await expect(onA.shown).toHaveText("150%");
+  await expect(onA.p.locator(".theme-background")).toHaveCSS(
+    "filter",
+    "brightness(1.5)",
+  );
+  await onB.slider.fill("50");
+  await expect(onB.shown).toHaveText("50%");
+  await expect(onB.p.locator(".theme-dim")).toHaveCSS("opacity", "0.5");
+  // Both laptops sync again: neither brightness travels to the other.
+  for (const page of [a.page, b.page, a.page]) {
+    await page.getByRole("tab", { name: "Songs", exact: true }).click();
+    await panel(page)
+      .getByRole("button", { name: "Sinkron sekarang", exact: true })
+      .click();
+    await expect(panel(page)).toContainText("Tersinkron");
+  }
+  expect(serverDim()).toEqual([0.35]);
+  await expect(onA.shown).toHaveText("150%");
+  await expect(onA.p.locator(".theme-background")).toHaveCSS(
+    "filter",
+    "brightness(1.5)",
+  );
+  await expect(onB.shown).toHaveText("50%");
+  await expect(onB.p.locator(".theme-dim")).toHaveCSS("opacity", "0.5");
+  await expect(onB.p.locator(".theme-background")).toHaveCSS("filter", "none");
+  // Laptop A keeps its own value for that theme the next time it is used.
+  await a.page.getByRole("tab", { name: /Themes/ }).click();
+  await a.page
+    .getByRole("button", { name: "Pilih tema Tema Terang", exact: true })
+    .click();
+  await a.page.getByRole("button", { name: APPLY_THEME, exact: true }).click();
+  await expect(onA.shown).toHaveText("150%");
+  await a.context.close();
+  await b.context.close();
+});
 test("Jadwal Ibadah: songs put in Week 1 on one laptop show in Week 1 on the other, removals too", async ({
   browser,
 }) => {

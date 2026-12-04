@@ -11,6 +11,7 @@ import type { Workspace } from "../domain/models";
 import type { ThemeSnapshot } from "../themes/models";
 import { cssBackground } from "../themes/builtins";
 import { ThemeEditor, mediaBackground } from "./ThemeEditor";
+import { setLocalBrightness } from "../themes/localBrightness";
 import { AssetThumbnail } from "./MediaLibrary";
 export function ThemesLibrary({
   services,
@@ -179,7 +180,15 @@ export function ThemesLibrary({
               : undefined
           }
           onSave={async (name, spec) => {
+            const before = services.themes.find((th) => th.id === editor.id);
             await services.repo.save(editor.id, name, spec, editor.revision);
+            // A background or brightness changed in the editor shows as
+            // chosen on this laptop too, instead of under an earlier Terang.
+            if (
+              JSON.stringify(before?.spec.background) !==
+              JSON.stringify(spec.background)
+            )
+              setLocalBrightness(editor.id, undefined);
             setSelected(editor.id);
             await services.reload();
           }}

@@ -305,8 +305,8 @@ export const EN: Record<string, string> = {
   "Kecerahan hanya untuk latar gambar/video":
     "Brightness works only on picture/video backgrounds",
   "Kecerahan latar": "Background brightness",
-  "Kecerahan latar gambar/video (100% = sesuai aslinya)":
-    "Picture/video background brightness (100% = as imported)",
+  "Kecerahan latar gambar/video di laptop ini (100% = sesuai aslinya)":
+    "Picture/video background brightness on this laptop (100% = as imported)",
   "Khusus ayat; tidak ikut tema di Themes.":
     "Verses only; Themes do not change it.",
   Kiri: "Left",

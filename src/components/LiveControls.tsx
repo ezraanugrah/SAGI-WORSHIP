@@ -319,7 +319,9 @@ export function LiveControls({
             className="foot-range"
             title={
               picture
-                ? t("Kecerahan latar gambar/video (100% = sesuai aslinya)")
+                ? t(
+                    "Kecerahan latar gambar/video di laptop ini (100% = sesuai aslinya)",
+                  )
                 : t("Kecerahan hanya untuk latar gambar/video")
             }
           >
