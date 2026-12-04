@@ -301,6 +301,15 @@ Tata letak mengikuti gambar referensi dengan warna gelap/oranye yang sama. Data,
 - Memuat versi baru SAGI (**Muat versi baru**) tidak menghapus Terang yang tersimpan.
 - Tes: unit test penyimpanan Terang per laptop (`src/themes/localBrightness.test.ts`); E2E dua laptop (laptop A 150%, laptop B 50%, setelah sinkron proyektor masing-masing tetap dan tema di server tidak berubah); E2E tutup-buka SAGI (geser ke 120% lalu langsung tutup; setelah dibuka lagi lagu dengan tema itu tampil 120% di Live Output dan proyektor). Kedua E2E ini gagal di kode sebelumnya. Total 261 unit dan 110 E2E lulus.
 
+### Kolom Lirik di antara Jadwal Ibadah dan Live Output
+
+- **Tata letak atas: Jadwal Ibadah | Lirik | Live Output.** Jadwal Ibadah kini cukup berisi judul (lagu yang sedang dibuka disorot oranye); daftar slide tidak lagi memanjang ke bawah di bawah judul lagu.
+- Kolom baru **Lirik** di tengah menampilkan slide lagu yang dibuka, masing-masing dengan nomor, nama bagian (Verse 1, Chorus, …) dan **lirik lengkapnya**. Klik slide = tampil di Live Output; setelah Go Live langsung ke proyektor (sama seperti sebelumnya). Slide yang sedang tampil disorot dan otomatis terlihat.
+- Lagu yang diklik dari daftar **Musik** juga menampilkan liriknya di kolom Lirik. Untuk ayat dan media judulnya menjadi **Slide**.
+- Di laptop 1280 px slider Ukuran/Outline/Terang di bawah Live Output mengecil bila perlu, sehingga label dan angkanya tidak bertumpuk. Di layar kecil (≤1180 px) Jadwal Ibadah dan Lirik berdampingan dengan Live Output di bawahnya; di HP semuanya bertumpuk.
+- Tidak ada perubahan data, IndexedDB, sinkron, atau format backup.
+- Tes: E2E kolom Lirik (urutan kolom, Jadwal hanya judul, lirik lengkap per slide, klik slide sebelum/sesudah Go Live) dan lagu dari Musik di kolom Lirik. Total 261 unit dan 111 E2E lulus.
+
 ## [0.7.1] — 10 November 2026
 
 Perbaikan stabilitas layar proyektor dan kontrol LIVE (P0) dari audit dual-display, untuk pemakaian lewat Chrome di laptop macOS/Windows dengan proyektor dalam mode **Extend Display**. Tidak ada fitur baru di luar cakupan ini.

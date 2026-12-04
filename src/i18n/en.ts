@@ -6,6 +6,13 @@ export const EN: Record<string, string> = {
   "100% = sesuai gambar asli · di atas 100% lebih terang":
     "100% = as imported · above 100% is brighter",
   "(slide kosong)": "(blank slide)",
+  "{n} slide · klik untuk tampil di Live Output":
+    "{n} slide · click to show on Live Output|{n} slides · click to show on Live Output",
+  "Belum ada slide": "No slides yet",
+  "Klik lagu di Jadwal Ibadah atau judul lagu di Musik; liriknya tampil di sini.":
+    "Click a song in the Service Schedule or a song title in Music; its lyrics show here.",
+  Lirik: "Lyrics",
+  Slide: "Slides",
   "0 item · tarik lagu dari Musik ke sini":
     "0 items · drag songs from Music here",
   "Akses folder belum diizinkan.": "Folder access is not allowed yet.",

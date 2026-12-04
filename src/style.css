@@ -3347,11 +3347,6 @@ footer > span:last-child {
   object-fit: cover;
   font-size: 0;
 }
-.sagi-ui .sched-thumb.mini {
-  width: 46px;
-  font-size: 10px;
-  font-weight: 700;
-}
 .sagi-ui .sched-text {
   display: grid;
   gap: 2px;
@@ -3391,29 +3386,79 @@ footer > span:last-child {
 .sagi-ui .schedule-items > li[draggable="true"] {
   cursor: grab;
 }
-.sagi-ui .sched-slides {
-  margin: 0 0 4px 37px;
-  padding: 0 0 0 6px;
-  border-left: 1px dotted #555b63;
+/* Lirik (middle column): the open item's slides with their full text. */
+.sagi-ui .slide-lyrics {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
   list-style: none;
 }
-.sagi-ui .sched-slides button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.sagi-ui .slide-lyrics button {
+  display: grid;
+  gap: 4px;
   width: 100%;
-  padding: 3px 6px;
-  border: 0;
-  background: none;
+  padding: 6px 8px 7px;
+  border: 1px solid var(--sg-line);
+  border-radius: 3px;
+  background: var(--sg-panel);
   color: var(--sg-text);
   text-align: left;
 }
-.sagi-ui .sched-slides button:hover {
+.sagi-ui .slide-lyrics button:hover {
   background: #202328;
 }
-.sagi-ui .sched-slides button[aria-current] {
+.sagi-ui .slide-lyrics button[aria-current] {
+  border-color: var(--sg-orange);
   background: #3a2a12;
   box-shadow: inset 3px 0 0 var(--sg-orange);
+}
+.sagi-ui .lyric-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.sagi-ui .lyric-no {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: #2c3036;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+.sagi-ui .slide-lyrics button[aria-current] .lyric-no {
+  background: var(--sg-orange);
+  color: #111316;
+}
+.sagi-ui .lyric-head strong {
+  overflow: hidden;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sagi-ui .lyric-text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #d9dce0;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+}
+.sagi-ui .slide-lyrics button[aria-current] .lyric-text {
+  color: #fff3e2;
+}
+.sagi-ui .slides-empty p {
+  margin: 0;
 }
 .sagi-ui .schedule-empty,
 .sagi-ui .empty-schedule {
@@ -4605,21 +4650,25 @@ footer > span:last-child {
   width: 90px;
 }
 
-/* Workspace = Jadwal Ibadah | Live Output (no Preview Output column). */
+/* Workspace = Jadwal Ibadah | Lirik | Live Output. */
 .sagi-ui .dashboard-grid {
-  grid-template-columns: minmax(240px, 30fr) minmax(0, 70fr);
+  grid-template-columns: minmax(210px, 22fr) minmax(220px, 24fr) minmax(0, 54fr);
 }
 @media (max-width: 1180px) {
+  /* Jadwal Ibadah | Lirik side by side, Live Output below. */
   .sagi-ui .dashboard-grid {
-    grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.6fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .sagi-ui .dashboard-grid > .live {
-    grid-column: auto;
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 760px) {
   .sagi-ui .dashboard-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .sagi-ui .slides-panel .pane-body {
+    max-height: 320px;
   }
 }
 /* "Siap tayang" bar under Jadwal Ibadah: what Go Live will show next. */
@@ -4684,6 +4733,30 @@ footer > span:last-child {
   min-width: 4ch;
   color: #fff;
   font-variant-numeric: tabular-nums;
+}
+/* With the Lirik column the Live Output column is narrower: the sliders
+   give way first (never the labels, values or buttons), so nothing
+   overlaps on a 1280 px laptop. */
+.sagi-ui .output-fill .output-foot {
+  gap: 10px;
+}
+.sagi-ui .output-fill .output-foot > span:first-child,
+.sagi-ui .output-fill .output-foot > .step-buttons,
+.sagi-ui .output-fill .output-foot > .edit-open {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.sagi-ui .output-fill .foot-range {
+  flex: 0 1 auto;
+}
+.sagi-ui .output-fill .foot-range input[type="range"] {
+  flex: 1 1 120px;
+  width: auto;
+  min-width: 36px;
+  max-width: 120px;
+}
+.sagi-ui .output-fill .foot-range output {
+  flex: 0 0 auto;
 }
 @media (max-width: 760px) {
   .sagi-ui .output-fill .output-foot {

@@ -43,6 +43,7 @@ import { SongEditor } from "./SongEditor";
 import { AutoArrange } from "./AutoArrange";
 import { MediaSyncLine } from "./SyncPanel";
 import { SchedulePanel, type ScheduleSlide } from "./SchedulePanel";
+import { SlidesPanel } from "./SlidesPanel";
 import { weekName, weekSchedules } from "../domain/weeks";
 
 const tabs = ["Songs", "Scriptures", "Media", "Presentations", "Themes"];
@@ -420,36 +421,39 @@ export function Phase2Dashboard({
         "Lagu dan referensi jadwal dihapus.",
       );
   }
-  // The schedule item open in Preview expands to its slides in the Schedule.
-  const preview = presentationState.preview;
-  const scheduleDeck =
-    preview &&
-    preview.deck.schedule?.id === data.activeId &&
-    !presentationState.sourceChanged
-      ? preview
-      : null;
+  // The schedule item open in Preview is highlighted in Jadwal Ibadah; its
+  // slides (full lyrics) are listed in the Lirik column next to it. A song
+  // picked in Musik (no schedule) lists all its slides there too.
+  const preview = presentationState.preview,
+    shownDeck = preview && !presentationState.sourceChanged ? preview : null,
+    scheduleDeck =
+      shownDeck?.deck.schedule?.id === data.activeId ? shownDeck : null,
+    lyricDeck =
+      scheduleDeck ??
+      (shownDeck && !shownDeck.deck.schedule ? shownDeck : null);
   const openItemId =
     scheduleDeck?.deck.frames[scheduleDeck.index]?.itemId ?? null;
-  const openSlides: ScheduleSlide[] = scheduleDeck
-    ? scheduleDeck.deck.frames.flatMap((frame, index) =>
-        frame.itemId === openItemId
+  const openSlides: ScheduleSlide[] = lyricDeck
+    ? lyricDeck.deck.frames.flatMap((frame, index) =>
+        !scheduleDeck || frame.itemId === openItemId
           ? [
               {
                 index,
                 label: frame.label,
-                text: slideSummary(scheduleDeck.deck, index),
+                text: slideSummary(lyricDeck.deck, index),
                 // The slide shown on the Live Output panel.
                 current:
                   index ===
                   (!presentationState.staged &&
-                  presentationState.live?.deck.id === scheduleDeck.deck.id
+                  presentationState.live?.deck.id === lyricDeck.deck.id
                     ? presentationState.live.index
-                    : scheduleDeck.index),
+                    : lyricDeck.index),
               },
             ]
           : [],
       )
     : [];
+  const lyricFrame = lyricDeck?.deck.frames[lyricDeck.index];
   const weeks = weekSchedules(data.schedules);
   /** Make Week n active, creating it the first time it is used. */
   const openWeek = async (n: number) => {
@@ -550,20 +554,6 @@ export function Phase2Dashboard({
               );
             }}
             openItemId={openItemId}
-            slides={openSlides}
-            onSlide={async (index) => {
-              if (
-                previewDirty &&
-                !window.confirm(
-                  t("Buang perubahan Preview yang belum diterapkan?"),
-                )
-              )
-                return;
-              // A slide picked in Jadwal Ibadah shows on the Live Output
-              // panel; once LIVE, it goes to the projector too.
-              presentation.select(index);
-              await followLive();
-            }}
             onAddSong={(s, songId) =>
               act(
                 async () => {
@@ -599,6 +589,24 @@ export function Phase2Dashboard({
             footer={
               <PreviewWorkspace state={presentationState} onDirty={markDirty} />
             }
+          />
+          <SlidesPanel
+            title={lyricFrame?.title}
+            kind={lyricFrame?.kind ?? (lyricFrame ? "song" : undefined)}
+            slides={openSlides}
+            onSlide={async (index) => {
+              if (
+                previewDirty &&
+                !window.confirm(
+                  t("Buang perubahan Preview yang belum diterapkan?"),
+                )
+              )
+                return;
+              // A slide picked in the Lirik column shows on the Live Output
+              // panel; once LIVE, it goes to the projector too.
+              presentation.select(index);
+              await followLive();
+            }}
           />
           <LiveControls
             controller={presentation}

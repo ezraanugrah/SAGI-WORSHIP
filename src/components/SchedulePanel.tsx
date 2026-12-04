@@ -1,6 +1,5 @@
 import { t } from "../i18n";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { revealInPane } from "./revealInPane";
 import {
   BookOpen,
   Eraser,
@@ -16,7 +15,7 @@ import { SONG_DRAG_TYPE } from "./SongsLibrary";
 import { weekName } from "../domain/weeks";
 import { AssetThumbnail, MEDIA_DRAG_TYPE } from "./MediaLibrary";
 
-/** A slide of the schedule item that is open in Preview. */
+/** A slide of the item open in Preview (listed in the Lirik column). */
 export type ScheduleSlide = {
   index: number;
   label: string;
@@ -25,9 +24,10 @@ export type ScheduleSlide = {
 };
 
 /**
- * Schedule (left column): the active Week with a thumbnail per item. The item
- * open in Preview expands to its slides. Songs and media are added by
- * dragging them here from the library below.
+ * Schedule (left column): the active Week, one row per item with its title.
+ * The item open in Preview is highlighted; its slides and lyrics show in the
+ * Lirik column next to it (SlidesPanel), so this list stays short. Songs and
+ * media are added by dragging them here from the library below.
  */
 export function SchedulePanel({
   data,
@@ -41,8 +41,6 @@ export function SchedulePanel({
   onAddSong,
   onAddMedia,
   openItemId,
-  slides,
-  onSlide,
   footer,
 }: {
   data: Workspace;
@@ -58,10 +56,8 @@ export function SchedulePanel({
   onAddSong: (s: Schedule | null, songId: string) => void;
   /** A media card (JSON MediaSelection) was dropped (null: no Week yet). */
   onAddMedia: (s: Schedule | null, payload: string) => void;
-  /** Schedule item currently shown in Preview (expanded). */
+  /** Schedule item currently shown in Preview (highlighted). */
   openItemId?: string | null;
-  slides?: ScheduleSlide[];
-  onSlide?: (index: number) => void;
   /** Shown at the bottom of the panel: what Go Live will show next. */
   footer?: ReactNode;
 }) {
@@ -108,10 +104,6 @@ export function SchedulePanel({
     onReorder(schedule, ids);
     setAnnouncement(t("Item dipindahkan ke posisi {n}.", { n: to + 1 }));
   }
-  const openSlide = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => {
-    revealInPane(openSlide.current);
-  }, [slides]);
   return (
     <section
       className="panel schedule"
@@ -304,33 +296,6 @@ export function SchedulePanel({
                       </button>
                     </div>
                   </div>
-                  {open && slides && slides.length > 0 && (
-                    <ul
-                      className="sched-slides"
-                      aria-label={`Slide ${title ?? "item"}`}
-                    >
-                      {slides.map((slide) => (
-                        <li key={slide.index}>
-                          <button
-                            ref={slide.current ? openSlide : undefined}
-                            aria-current={slide.current ? "true" : undefined}
-                            onClick={() => onSlide?.(slide.index)}
-                          >
-                            <span
-                              className="sched-thumb mini"
-                              aria-hidden="true"
-                            >
-                              {slide.index + 1}
-                            </span>
-                            <span className="sched-text">
-                              <strong>{slide.label}</strong>
-                              <small>{slide.text.split("\n")[0]}</small>
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
                 </li>
               );
             })}

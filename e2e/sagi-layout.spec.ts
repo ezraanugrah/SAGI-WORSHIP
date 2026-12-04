@@ -249,7 +249,7 @@ test("one LIVE toolbar drives Go Live, Alerts, Black, Clear and the projector wi
   await expect(status).toHaveText(/CLEAR TEXT/);
 });
 
-test("Jadwal Ibadah slides: before Go Live a pick shows on the panel only; after Go Live it reaches the projector at once", async ({
+test("Lirik column: slides of the open Jadwal Ibadah item; before Go Live a pick shows on the panel only, after Go Live it reaches the projector at once", async ({
   page,
 }) => {
   await openWeek(page, 1);
@@ -259,10 +259,33 @@ test("Jadwal Ibadah slides: before Go Live a pick shows on the panel only; after
     "Expand line three.",
   ]);
   await dragToWeek(songRow(page, "Expand song"));
-  const schedule = page.getByRole("region", { name: "Jadwal ibadah" });
+  const schedule = page.getByRole("region", { name: "Jadwal ibadah" }),
+    lyrics = page.getByRole("region", { name: "Lirik" });
+  await expect(lyrics).toContainText("Belum ada slide");
   await schedule.getByTestId("schedule-item").locator(".item-inspect").click();
-  const slides = schedule.getByRole("list", { name: "Slide Expand song" });
+  // Jadwal Ibadah keeps only the titles; the slides with their lyrics are
+  // in the Lirik column next to it, between Jadwal Ibadah and Live Output.
+  await expect(schedule.getByRole("list", { name: /^Slide/ })).toHaveCount(0);
+  await expect(
+    schedule.getByTestId("schedule-item").locator(".item-inspect"),
+  ).toHaveAttribute("aria-current", "true");
+  await expect(lyrics.getByRole("heading")).toHaveText("Lirik - Expand song");
+  const slides = lyrics.getByRole("list", { name: "Slide Expand song" });
   await expect(slides.getByRole("button")).toHaveCount(3);
+  await expect(slides.locator(".lyric-text")).toHaveText([
+    "Expand line one.",
+    "Expand line two.",
+    "Expand line three.",
+  ]);
+  const [left, middle, right] = await Promise.all(
+    [
+      schedule,
+      lyrics,
+      page.getByRole("region", { name: "LIVE projector control" }),
+    ].map(async (region) => (await region.boundingBox())!.x),
+  );
+  expect(left).toBeLessThan(middle);
+  expect(middle).toBeLessThan(right);
   const live = page.getByRole("region", { name: "LIVE projector control" });
   // Picking Verse 1 / Verse 2 / … shows it on the Live Output panel at
   // once, marked "Belum tayang" until Go Live.
@@ -300,6 +323,34 @@ test("Jadwal Ibadah slides: before Go Live a pick shows on the panel only; after
     .getByRole("button", { name: "Slide sebelumnya LIVE", exact: true })
     .click();
   await expect(live).toContainText("Slide 1 of 3");
+});
+
+test("Lirik column: a song picked in Musik lists its full lyrics per slide", async ({
+  page,
+}) => {
+  await song(page, "Musik song", [
+    "Musik line one.\nMusik line one b.",
+    "Musik line two.",
+  ]);
+  await preview(page, "Musik song");
+  const lyrics = page.getByRole("region", { name: "Lirik" });
+  await expect(lyrics.getByRole("heading")).toHaveText("Lirik - Musik song");
+  const slides = lyrics.getByRole("list", { name: "Slide Musik song" });
+  await expect(slides.locator(".lyric-text")).toHaveText([
+    "Musik line one.\nMusik line one b.",
+    "Musik line two.",
+  ]);
+  await expect(slides.getByRole("button").nth(0)).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await slides.getByRole("button").nth(1).click();
+  const live = page.getByRole("region", { name: "LIVE projector control" });
+  await expect(live).toContainText("Slide 2 of 2");
+  await expect(live.locator(".slide-lines")).toHaveText("Musik line two.");
+  await expect(lyrics).toContainText(
+    "2 slide · klik untuk tampil di Live Output",
+  );
 });
 
 test("a chosen theme shows on Live Output and stays on for any song shown next", async ({
@@ -478,7 +529,7 @@ test("a newly added song is highlighted in Musik and dragged into Jadwal Ibadah 
   await expect(songRow(page, "Yesus Baik")).toBeInViewport();
 });
 
-test("Jadwal Ibadah | Live Output: Siap tayang says what comes next; the row under Live Output steps, sizes, outlines and edits", async ({
+test("Jadwal Ibadah | Lirik | Live Output: Siap tayang says what comes next; the row under Live Output steps, sizes, outlines and edits", async ({
   page,
 }) => {
   await song(page, "Window song", [
@@ -486,12 +537,12 @@ test("Jadwal Ibadah | Live Output: Siap tayang says what comes next; the row und
     "Window second line.",
   ]);
   await preview(page, "Window song");
-  // Only Jadwal Ibadah and Live Output; Siap tayang is information only.
+  // Jadwal Ibadah, Lirik and Live Output; Siap tayang is information only.
   await expect(
     page
       .locator(".dashboard-grid > *")
       .evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))),
-  ).resolves.toEqual(["Jadwal ibadah", "LIVE projector control"]);
+  ).resolves.toEqual(["Jadwal ibadah", "Lirik", "LIVE projector control"]);
   const ready = page.getByRole("region", { name: "Preview workspace" });
   await expect(ready).toContainText("Siap tayang");
   await expect(ready).toContainText("Window song");
