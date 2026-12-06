@@ -33,10 +33,23 @@ export const SAGI_BUILD =
   typeof __SAGI_BUILD__ === "string" ? __SAGI_BUILD__ : "dev";
 /** Name of the audience window, shared across reloads of the operator page. */
 export const PROJECTOR_WINDOW = "SAGI_Projector";
+/**
+ * How long a projector window may take to answer before SAGI loads it again
+ * (a slow laptop loading SAGI the first time needs several seconds).
+ */
+export const HANDSHAKE_MS = 10000;
+/** Automatic reloads of a silent projector window before SAGI asks the operator. */
+export const HANDSHAKE_RELOADS = 2;
+export const HANDSHAKE_FAILED =
+  "Handshake belum berhasil. Klik Reconnect untuk memuat ulang jendela proyektor, atau tutup jendela itu lalu klik Go Live lagi.";
+export const HANDSHAKE_RETRYING =
+  "Jendela proyektor belum menjawab. SAGI memuatnya ulang…";
 export class WindowManager {
   private output: Window | null = null;
   private transport: Transport | null = null;
   private nonce = "";
+  /** Automatic reloads since the projector window last answered. */
+  private reloads = 0;
   private retired = new Set<string>();
   private commands = new RecentCommands();
   private lastSeen = 0;
@@ -110,7 +123,15 @@ export class WindowManager {
       if (this.nonce !== m.nonce) {
         if (this.nonce) this.retired.add(this.nonce);
         this.nonce = m.nonce;
-        this.update({ ack: -1, status: "Menunggu render", fullscreen: false });
+        this.reloads = 0;
+        // The window answered: a "handshake failed" message from the wait
+        // before no longer applies.
+        this.update({
+          ack: -1,
+          status: "Menunggu render",
+          fullscreen: false,
+          error: "",
+        });
       }
       this.lastSeen = Date.now();
       this.sendState();
@@ -159,12 +180,17 @@ export class WindowManager {
     } catch {
       return;
     }
-    if (!this.nonce && Date.now() - this.lastSeen > 5000)
-      this.update({
-        status: "Tidak merespons",
-        error:
-          "Handshake belum berhasil. Coba Reconnect atau buka ulang jendela.",
-      });
+    // The projector window never answered (still loading, stuck, showing an
+    // error page, or a copy that crashed): load it again by itself a couple
+    // of times before asking the operator.
+    if (!this.nonce && Date.now() - this.lastSeen > HANDSHAKE_MS) {
+      if (this.reloads < HANDSHAKE_RELOADS) {
+        this.reloads++;
+        this.reloadOutput();
+        this.update({ status: "Membuka", error: HANDSHAKE_RETRYING });
+      } else if (this.state.status !== "Tidak merespons")
+        this.update({ status: "Tidak merespons", error: HANDSHAKE_FAILED });
+    }
     if (this.nonce) {
       this.transport?.send(this.message("PING"));
       if (this.state.ack < this.seq && Date.now() - this.lastSend > 2000)
@@ -177,22 +203,48 @@ export class WindowManager {
     this.authorized();
     this.live = structuredClone(live);
     this.seq = seq;
-    if (this.output && !this.output.closed) {
+    // Before the projector window answered, keep its handshake status
+    // (Membuka / Tidak merespons) instead of claiming a render is pending.
+    if (this.output && !this.output.closed && this.nonce) {
       this.update({ status: "Menunggu render" });
       this.sendState();
     }
   }
+  /**
+   * The projector window's address. The build sits in the address, not only
+   * in the #hash. Same copy of SAGI: only the #hash changes, so an open
+   * projector window re-pairs in place and stays fullscreen. After SAGI
+   * updated itself (this page reloaded, the projector window did not), the
+   * address differs and the projector window loads again, so it never keeps
+   * running the old copy (an old copy silently drops slides it cannot read).
+   * `reload` adds a one-off value so the window always loads again.
+   */
+  private projectorUrl(reload = false) {
+    const url = new URL(location.href);
+    url.searchParams.set("build", SAGI_BUILD);
+    if (reload) url.searchParams.set("load", uid().slice(0, 8));
+    else url.searchParams.delete("load");
+    url.hash = `/projector?${new URLSearchParams(this.pairing)}`;
+    return url.href;
+  }
+  /** Load the projector window again (it did not answer). */
+  private reloadOutput() {
+    const output = this.output;
+    if (!output || output.closed) return;
+    this.lastSeen = Date.now();
+    if (this.nonce) this.retired.add(this.nonce);
+    this.nonce = "";
+    const url = this.projectorUrl(true);
+    try {
+      output.location.replace(url);
+    } catch {
+      // Some error pages refuse; navigating the named window works there.
+      window.open(url, PROJECTOR_WINDOW);
+    }
+  }
   open(screen?: ScreenChoice) {
     this.authorized();
-    const url = new URL(location.href);
-    // The build sits in the address, not only in the #hash. Same copy of
-    // SAGI: only the #hash changes, so an open projector window re-pairs in
-    // place and stays fullscreen. After SAGI updated itself (this page
-    // reloaded, the projector window did not), the address differs and the
-    // projector window loads again, so it never keeps running the old copy
-    // (an old copy silently drops slides it cannot read).
-    url.searchParams.set("build", SAGI_BUILD);
-    url.hash = `/projector?${new URLSearchParams(this.pairing)}`;
+    const url = new URL(this.projectorUrl());
     if (this.output && !this.output.closed) {
       this.output.focus();
       this.sendState();
@@ -214,6 +266,7 @@ export class WindowManager {
     }
     this.output = output;
     this.lastSeen = Date.now();
+    this.reloads = 0;
     this.update({ status: "Membuka", error: "", ack: -1 });
   }
   hasOpenOutput() {
@@ -246,6 +299,14 @@ export class WindowManager {
     this.authorized();
     if (!this.output || this.output.closed) {
       this.open(screen);
+      return;
+    }
+    // A window that never answered, or stopped answering, gets loaded again:
+    // re-sending the slide to it would change nothing.
+    if (!this.nonce || this.state.status === "Tidak merespons") {
+      this.reloads = 0;
+      this.reloadOutput();
+      this.update({ status: "Membuka", error: "", ack: -1 });
       return;
     }
     this.update({ status: "Menunggu render", error: "" });

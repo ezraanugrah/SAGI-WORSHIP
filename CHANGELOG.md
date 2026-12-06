@@ -310,6 +310,17 @@ Tata letak mengikuti gambar referensi dengan warna gelap/oranye yang sama. Data,
 - Tidak ada perubahan data, IndexedDB, sinkron, atau format backup.
 - Tes: E2E kolom Lirik (urutan kolom, Jadwal hanya judul, lirik lengkap per slide, klik slide sebelum/sesudah Go Live) dan lagu dari Musik di kolom Lirik. Total 261 unit dan 111 E2E lulus.
 
+### Go Live di laptop lain: proyektor tidak lagi macet di "Menunggu render" / "Handshake belum berhasil"
+
+- **Diperbaiki:** di sebagian laptop jendela proyektor terbuka tetapi tidak pernah menjawab SAGI. Status berganti-ganti antara "Menunggu render" dan "Tidak merespons" dengan pesan "Handshake belum berhasil", dan slide tidak tampil di proyektor. Tombol **Reconnect** yang disarankan pesan itu juga tidak berbuat apa-apa selama jendela proyektor belum menjawab.
+- Jendela proyektor kini **langsung menyapa SAGI** begitu terbuka, tanpa menunggu semua font selesai dimuat (di beberapa laptop penantian itu tidak pernah selesai). Slide yang datang saat font masih dimuat tampil begitu siap (paling lama 3 detik).
+- Bila jendela proyektor tetap diam 10 detik, SAGI **memuatnya ulang sendiri** (hingga 2 kali). Baru bila tetap diam muncul "Tidak merespons" dengan petunjuk. **Reconnect** kini benar-benar memuat ulang jendela proyektor, juga bila proyektor berhenti menjawab di tengah ibadah.
+- Pesan "Handshake belum berhasil" hilang begitu jendela proyektor menjawab (sebelumnya tetap tampil di samping "Menunggu render").
+- Slide yang media atau fontnya tidak kunjung selesai dimuat tidak lagi membuat "Menunggu render" selamanya: setelah 40 detik operator mendapat pesan dan bisa klik Reconnect. Slide yang gagal digambar di proyektor dilaporkan ke operator, dan proyektor tetap menampilkan frame terakhir alih-alih berhenti total.
+- Laptop lain mendapat perbaikan ini lewat banner **Muat versi baru** (atau otomatis 15 detik kemudian bila tidak sedang LIVE dan jendela proyektor tertutup).
+- Tidak ada perubahan data, IndexedDB, sinkron, atau format backup.
+- Tes: E2E baru `e2e/projector-handshake.spec.ts`: jendela proyektor yang diam dimuat ulang sendiri lalu Go Live tersinkron; setelah tiga kali diam, Reconnect memuat ulang jendela itu dan Go Live tersinkron.
+
 ## [0.7.1] — 10 November 2026
 
 Perbaikan stabilitas layar proyektor dan kontrol LIVE (P0) dari audit dual-display, untuk pemakaian lewat Chrome di laptop macOS/Windows dengan proyektor dalam mode **Extend Display**. Tidak ada fitur baru di luar cakupan ini.

@@ -47,6 +47,22 @@ export function loadLyricFonts() {
   );
   return loading;
 }
+/**
+ * The lyric fonts are loaded and no other font load is pending, or `ms` has
+ * passed. Never waits forever: `document.fonts.ready` can stay pending on some
+ * laptops (for example while the window is not on screen), and the projector
+ * must still answer and show slides then.
+ */
+export function lyricFontsReady(ms = 3000): Promise<void> {
+  if (typeof document === "undefined") return Promise.resolve();
+  return Promise.race([
+    loadLyricFonts().then(() => document.fonts?.ready),
+    new Promise((resolve) => setTimeout(resolve, ms)),
+  ]).then(
+    () => undefined,
+    () => undefined,
+  );
+}
 
 /**
  * The fixed lyric look: extra bold, white, with a black outline, whatever

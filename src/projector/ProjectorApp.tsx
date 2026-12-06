@@ -1,8 +1,15 @@
 import { t, useLang } from "../i18n";
 import { preflight } from "./preflight";
-import { loadLyricFonts } from "../presentation/fonts";
+import { lyricFontsReady } from "../presentation/fonts";
 import { fitsFrame } from "../presentation/scriptureAdapter";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { SlideCanvas } from "../components/SlideCanvas";
 import { Receiver, type Pairing, type Message } from "../presentation/protocol";
 import { Transport } from "../presentation/transport";
@@ -20,6 +27,46 @@ function readPairing(): Pairing {
 }
 const samePairing = (a: Pairing, b: Pairing) =>
   a.session === b.session && a.epoch === b.epoch && a.pair === b.pair;
+/** Longest wait for a slide's media and fonts before the operator is told. */
+const PREPARE_MS = 40000;
+function withTimeout<T>(work: Promise<T>, ms: number, message: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    work,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+/**
+ * A slide that fails to draw must not take the whole projector window down
+ * (it would stop answering the operator): report it and show the last frame.
+ */
+class RenderGuard extends Component<
+  { resetKey: number; onError: (message: string) => void; children: ReactNode },
+  { failed: boolean; key: number }
+> {
+  state = { failed: false, key: this.props.resetKey };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  static getDerivedStateFromProps(
+    props: { resetKey: number },
+    state: { failed: boolean; key: number },
+  ) {
+    return props.resetKey !== state.key
+      ? { failed: false, key: props.resetKey }
+      : null;
+  }
+  componentDidCatch(error: Error) {
+    this.props.onError(
+      `Slide gagal ditampilkan di proyektor: ${error.message || "render gagal"}`,
+    );
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 export default function ProjectorApp() {
   // Follows the operator's language choice (shared per laptop).
   useLang();
@@ -88,14 +135,67 @@ export default function ProjectorApp() {
   }
   useEffect(() => {
     let active = true,
-      ready = false;
-    // The bundled lyric fonts must be loaded before slides are measured.
-    void loadLyricFonts()
-      .then(() => document.fonts.ready)
-      .then(() => {
-        ready = true;
-        if (active) send("HELLO");
-      });
+      ready = false,
+      // The newest slide that arrived while the fonts were still loading.
+      queued: Message | null = null;
+    const show = (m: Message) => {
+      if (m.seq < Math.max(receiver.sequence, pendingSequence.current)) return;
+      if (m.seq === receiver.sequence) {
+        if (rendered.current.sequence === m.seq) send("ACK");
+        return;
+      }
+      if (m.seq === pendingSequence.current) return;
+      const generation = ++loadGeneration.current;
+      pendingSequence.current = m.seq;
+      void (async () => {
+        try {
+          if (
+            m.live &&
+            m.live.mode === "normal" &&
+            !fitsFrame(m.live.deck, m.live.index, browserMeasure)
+          )
+            throw new Error("Teks tidak muat pada renderer.");
+          // A slide whose media never finishes loading must not leave the
+          // operator on "Menunggu render" forever.
+          await withTimeout(
+            preflight(m.live ?? null),
+            PREPARE_MS,
+            "Jendela proyektor terlalu lama memuat slide ini. Klik Reconnect di SAGI.",
+          );
+          if (!active || generation !== loadGeneration.current) return;
+          const result = receiver.accept(m);
+          if (result === "applied") {
+            if (!receiver.live) {
+              rendered.current = {
+                live: null,
+                sequence: receiver.sequence,
+              };
+              setCurrent(clone(rendered.current));
+              send("ACK");
+            } else
+              setCurrent({
+                live: clone(receiver.live),
+                sequence: receiver.sequence,
+              });
+          }
+        } catch (e) {
+          if (active && generation === loadGeneration.current) {
+            pendingSequence.current = receiver.sequence;
+            send("ERROR", (e as Error).message);
+          }
+        }
+      })();
+    };
+    // The bundled lyric fonts should be loaded before slides are measured;
+    // slides that arrive meanwhile wait (the newest one), the handshake not.
+    void lyricFontsReady().then(() => {
+      ready = true;
+      if (!active) return;
+      send(rendered.current.sequence < 0 ? "HELLO" : "PONG");
+      const next = queued;
+      queued = null;
+      if (next) show(next);
+    });
     const endpoint = new Transport(
       pairing,
       () => window.opener as Window | null,
@@ -109,51 +209,8 @@ export default function ProjectorApp() {
         }
         if (m.nonce !== receiver.nonce) return;
         if (m.type === "STATE") {
-          if (!ready) {
-            send("RESYNC_REQUEST");
-            return;
-          }
-          if (m.seq < Math.max(receiver.sequence, pendingSequence.current))
-            return;
-          if (m.seq === receiver.sequence) {
-            if (rendered.current.sequence === m.seq) send("ACK");
-            return;
-          }
-          if (m.seq === pendingSequence.current) return;
-          const generation = ++loadGeneration.current;
-          pendingSequence.current = m.seq;
-          void (async () => {
-            try {
-              if (
-                m.live &&
-                m.live.mode === "normal" &&
-                !fitsFrame(m.live.deck, m.live.index, browserMeasure)
-              )
-                throw new Error("Teks tidak muat pada renderer.");
-              await preflight(m.live ?? null);
-              if (!active || generation !== loadGeneration.current) return;
-              const result = receiver.accept(m);
-              if (result === "applied") {
-                if (!receiver.live) {
-                  rendered.current = {
-                    live: null,
-                    sequence: receiver.sequence,
-                  };
-                  setCurrent(clone(rendered.current));
-                  send("ACK");
-                } else
-                  setCurrent({
-                    live: clone(receiver.live),
-                    sequence: receiver.sequence,
-                  });
-              }
-            } catch (e) {
-              if (active && generation === loadGeneration.current) {
-                pendingSequence.current = receiver.sequence;
-                send("ERROR", (e as Error).message);
-              }
-            }
-          })();
+          if (ready) show(m);
+          else if (!queued || m.seq > queued.seq) queued = m;
         } else if (m.type === "PING")
           send(rendered.current.sequence < 0 ? "HELLO" : "PONG");
         else if (m.type === "FULLSCREEN_REQUEST") {
@@ -167,8 +224,11 @@ export default function ProjectorApp() {
         ),
     );
     transport.current = endpoint;
+    // Say hello at once: the operator must know this window is here even
+    // while fonts or a slow laptop are still catching up.
+    send("HELLO");
     const timer = setInterval(() => {
-        if (ready && receiver.sequence < 0) send("HELLO");
+        if (receiver.sequence < 0) send("HELLO");
       }, 1000),
       changed = () => send(rendered.current.sequence < 0 ? "HELLO" : "PONG");
     window.addEventListener("pageshow", changed);
@@ -237,27 +297,32 @@ export default function ProjectorApp() {
       data-testid="projector"
       data-sequence={current.sequence}
     >
-      <SlideCanvas
-        deck={current.live?.deck ?? null}
-        index={current.live?.index ?? 0}
-        mode={current.live?.mode ?? "black"}
-        onRendered={onRendered}
-        role="audience"
-        playback={current.live?.playback}
-        nonce={receiver.nonce}
-        backgroundPlayback={current.live?.backgroundPlayback}
-        alert={current.live?.alert?.text}
-        onFeedback={(feedback) =>
-          transport.current?.send({
-            ...pairing,
-            v: 4,
-            nonce: receiver.nonce,
-            seq: Math.max(0, rendered.current.sequence),
-            type: "PLAYBACK",
-            feedback,
-          })
-        }
-      />
+      <RenderGuard
+        resetKey={current.sequence}
+        onError={(message) => onRendered(message)}
+      >
+        <SlideCanvas
+          deck={current.live?.deck ?? null}
+          index={current.live?.index ?? 0}
+          mode={current.live?.mode ?? "black"}
+          onRendered={onRendered}
+          role="audience"
+          playback={current.live?.playback}
+          nonce={receiver.nonce}
+          backgroundPlayback={current.live?.backgroundPlayback}
+          alert={current.live?.alert?.text}
+          onFeedback={(feedback) =>
+            transport.current?.send({
+              ...pairing,
+              v: 4,
+              nonce: receiver.nonce,
+              seq: Math.max(0, rendered.current.sequence),
+              type: "PLAYBACK",
+              feedback,
+            })
+          }
+        />
+      </RenderGuard>
       <div
         className={`projector-actions ${current.sequence < 0 ? "waiting" : ""}`}
       >

@@ -230,6 +230,12 @@ export const EN: Record<string, string> = {
   "Gunakan pilihan streaming yang dimulai sebelum pemrosesan.":
     "Use the streaming choice started before processing.",
   "Gunakan teks Preview saat ini": "Use the current slide text",
+  "Handshake belum berhasil. Klik Reconnect untuk memuat ulang jendela proyektor, atau tutup jendela itu lalu klik Go Live lagi.":
+    "The projector window has not answered yet. Click Reconnect to load it again, or close that window and click Go Live again.",
+  "Jendela proyektor belum menjawab. SAGI memuatnya ulang…":
+    "The projector window has not answered. SAGI is loading it again…",
+  "Jendela proyektor terlalu lama memuat slide ini. Klik Reconnect di SAGI.":
+    "The projector window took too long to load this slide. Click Reconnect in SAGI.",
   "Halaman berikutnya": "Next page",
   "Halaman di luar dokumen": "Pages outside the document",
   "Halaman PDF (contoh 1-3,5)": "PDF pages (e.g. 1-3,5)",

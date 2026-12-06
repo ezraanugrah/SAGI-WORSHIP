@@ -2,7 +2,7 @@ import { t } from "../i18n";
 import { ThemesLibrary } from "./ThemesLibrary";
 import {
   DEFAULT_OUTLINE_PX,
-  loadLyricFonts,
+  lyricFontsReady,
   lyricFont,
 } from "../presentation/fonts";
 import { resolveAppearance } from "../presentation/appearance";
@@ -167,9 +167,8 @@ export function Phase2Dashboard({
     override: Request["override"],
     signal?: AbortSignal,
   ) {
-    // Measure with the real lyric fonts, not a fallback.
-    await loadLyricFonts();
-    await document.fonts.ready;
+    // Measure with the real lyric fonts, not a fallback (bounded wait).
+    await lyricFontsReady();
     let resolved = data;
     try {
       resolved = await scriptureServices.scriptureRepo.resolveWorkspace(
