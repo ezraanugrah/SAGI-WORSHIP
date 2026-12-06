@@ -17,6 +17,7 @@ import { clone, uid, type Live } from "../presentation/models";
 import { browserMeasure } from "../presentation/layout";
 import { useScreenWakeLock } from "../hooks/useScreenWakeLock";
 import { commandForKey, presentationKey } from "../presentation/shortcuts";
+import { projectorProbe } from "./probe";
 function readPairing(): Pairing {
   const query = new URLSearchParams(location.hash.split("?")[1]);
   return {
@@ -105,7 +106,9 @@ export default function ProjectorApp() {
     return () => window.removeEventListener("hashchange", repair);
   }, []);
   const send = useCallback(
-    (type: Message["type"], error?: string) =>
+    (type: Message["type"], error?: string) => {
+      const probe = projectorProbe();
+      if (probe && transport.current) probe.sent++;
       transport.current?.send({
         ...pairing,
         v: 4,
@@ -114,9 +117,19 @@ export default function ProjectorApp() {
         type,
         fullscreen: !!document.fullscreenElement,
         ...(error ? { error } : {}),
-      }),
+      });
+    },
     [pairing, receiver],
   );
+  // Not connected after a few seconds: say so on this window, so the
+  // operator can tell it is SAGI's projector screen and still waiting.
+  const [waitingLong, setWaitingLong] = useState(false);
+  useEffect(() => {
+    setWaitingLong(false);
+    if (current.sequence >= 0) return;
+    const timer = setTimeout(() => setWaitingLong(true), 4000);
+    return () => clearTimeout(timer);
+  }, [current.sequence, pairing]);
   async function fullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -200,6 +213,8 @@ export default function ProjectorApp() {
       pairing,
       () => window.opener as Window | null,
       (m) => {
+        const probe = projectorProbe();
+        if (probe) probe.received++;
         if (m.v !== 4) {
           send(
             "ERROR",
@@ -334,6 +349,13 @@ export default function ProjectorApp() {
         </button>
         {hint && <span role="status">{t(hint)}</span>}
       </div>
+      {waitingLong && current.sequence < 0 && (
+        <p className="projector-waiting" role="status">
+          {t(
+            "Layar proyektor SAGI · menunggu jendela utama SAGI. Klik Go Live atau Reconnect di SAGI.",
+          )}
+        </p>
+      )}
     </main>
   );
 }

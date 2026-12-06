@@ -92,10 +92,55 @@ test("after the automatic reloads, Reconnect loads the silent projector window a
     { timeout: 45000 },
   );
   await expect(page.getByText(/Handshake belum berhasil/)).toBeVisible();
+  // The message says what SAGI found in the projector window.
+  await expect(
+    page.getByText(/Diagnosis: versi \w+, terkirim \d+, diterima 0/),
+  ).toBeVisible();
+  // The projector window says it is SAGI's screen, still waiting.
+  await expect(output.getByText(/menunggu jendela utama SAGI/)).toBeVisible();
   await page.getByRole("button", { name: "Reconnect", exact: true }).click();
   await expect(page.getByTestId("connection-status")).toHaveText("Tersinkron", {
     timeout: 15000,
   });
   await expect(output.locator(".slide-lines")).toHaveText(verse);
   await expect(page.getByText(/Handshake belum berhasil/)).toHaveCount(0);
+});
+
+test("when the projector window never answered, a waiting new version installs itself", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.goto("/");
+  await silentProjector(page, 3);
+  await song(page);
+  const popup = page.waitForEvent("popup");
+  await page.getByRole("button", { name: "Go Live", exact: true }).click();
+  await popup;
+  await expect(page.getByTestId("connection-status")).toHaveText(
+    "Tidak merespons",
+    { timeout: 45000 },
+  );
+  await page.evaluate(() => {
+    const w = window as unknown as { __applied?: number };
+    w.__applied = 0;
+    window.dispatchEvent(
+      new CustomEvent("sagi-update-ready", {
+        detail: async () => {
+          w.__applied = (w.__applied ?? 0) + 1;
+        },
+      }),
+    );
+  });
+  await expect(page.locator(".update-banner")).toContainText(
+    "Dipasang otomatis dalam",
+  );
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () => (window as unknown as { __applied?: number }).__applied ?? 0,
+        ),
+      { timeout: 20000 },
+    )
+    .toBe(1);
 });

@@ -321,6 +321,13 @@ Tata letak mengikuti gambar referensi dengan warna gelap/oranye yang sama. Data,
 - Tidak ada perubahan data, IndexedDB, sinkron, atau format backup.
 - Tes: E2E baru `e2e/projector-handshake.spec.ts`: jendela proyektor yang diam dimuat ulang sendiri lalu Go Live tersinkron; setelah tiga kali diam, Reconnect memuat ulang jendela itu dan Go Live tersinkron.
 
+### Versi baru tetap terpasang saat proyektor gagal tersambung, dan "Tidak merespons" menyebut penyebabnya
+
+- **Diperbaiki:** setelah Go Live yang gagal tersambung ke proyektor, banner "Versi baru SAGI tersedia" menulis "LIVE sedang berjalan: muat versi baru setelah ibadah selesai" dan tidak memasang versi baru, padahal tidak ada yang tampil di proyektor. Laptop itu jadi tertahan di versi lama, termasuk versi yang belum memiliki perbaikan proyektor. Kini LIVE yang belum pernah sampai ke proyektor tidak menahan pembaruan: saat status "Tidak merespons", versi baru dipasang otomatis 15 detik kemudian ("Nanti" tetap bisa dipilih), dan **Muat versi baru** tidak lagi meminta konfirmasi.
+- **Diagnosis otomatis:** pesan "Tidak merespons" kini menyebut apa yang SAGI temukan di jendela proyektor, misalnya halaman error/tidak ada internet, dashboard SAGI dan bukan layar proyektor, masih memuat, error di jendela proyektor (dengan pesannya), atau ringkasan (versi, pesan terkirim/diterima, BroadcastChannel, opener, layar terlihat/tersembunyi).
+- Jendela proyektor yang belum tersambung setelah 4 detik menampilkan teks kecil "Layar proyektor SAGI · menunggu jendela utama SAGI…" (tidak pernah tampil selama LIVE).
+- Tes: E2E proyektor diam (pesan diagnosis dan teks tunggu di jendela proyektor) dan E2E pembaruan otomatis setelah Go Live yang tidak pernah tersambung.
+
 ## [0.7.1] — 10 November 2026
 
 Perbaikan stabilitas layar proyektor dan kontrol LIVE (P0) dari audit dual-display, untuk pemakaian lewat Chrome di laptop macOS/Windows dengan proyektor dalam mode **Extend Display**. Tidak ada fitur baru di luar cakupan ini.

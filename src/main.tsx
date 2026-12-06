@@ -3,6 +3,8 @@ import ReactDOM from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import ProjectorApp from "./projector/ProjectorApp";
+import { installProjectorProbe } from "./projector/probe";
+import { SAGI_BUILD } from "./presentation/windowManager";
 import "./style.css";
 // Lyric fonts bundled for offline use (see presentation/fonts.ts).
 // Lyrics are always extra bold (800); Bebas Neue has a single weight.
@@ -52,8 +54,9 @@ if ("serviceWorker" in navigator) {
     controlled = true;
   });
 }
+const projector = location.hash.startsWith("#/projector");
+// The operator window reads this when the projector window does not answer.
+if (projector) installProjectorProbe(SAGI_BUILD);
 ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    {location.hash.startsWith("#/projector") ? <ProjectorApp /> : <App />}
-  </React.StrictMode>,
+  <React.StrictMode>{projector ? <ProjectorApp /> : <App />}</React.StrictMode>,
 );

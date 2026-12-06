@@ -3,6 +3,7 @@ import { uid, type Live } from "./models";
 import { type Pairing, type Message } from "./protocol";
 import { Transport } from "./transport";
 import { RecentCommands, type LiveCommand } from "./shortcuts";
+import { readProbe } from "../projector/probe";
 export type Connection = {
   status:
     | "Belum dibuka"
@@ -44,6 +45,8 @@ export const HANDSHAKE_FAILED =
   "Handshake belum berhasil. Klik Reconnect untuk memuat ulang jendela proyektor, atau tutup jendela itu lalu klik Go Live lagi.";
 export const HANDSHAKE_RETRYING =
   "Jendela proyektor belum menjawab. SAGI memuatnya ulang…";
+export const STOPPED_ANSWERING =
+  "Jendela proyektor berhenti menjawab. Klik Reconnect untuk memuat ulang jendela proyektor.";
 export class WindowManager {
   private output: Window | null = null;
   private transport: Transport | null = null;
@@ -162,7 +165,11 @@ export class WindowManager {
             : this.state.status === "Error"
               ? "Error"
               : "Menunggu render",
-        error: ack === this.seq ? "" : this.state.error,
+        // Answering again: a "not answering" message no longer applies.
+        error:
+          ack === this.seq || this.state.status === "Tidak merespons"
+            ? ""
+            : this.state.error,
       });
     } else if (m.type === "RESYNC_REQUEST") this.sendState();
     else if (m.type === "ERROR")
@@ -189,15 +196,63 @@ export class WindowManager {
         this.reloadOutput();
         this.update({ status: "Membuka", error: HANDSHAKE_RETRYING });
       } else if (this.state.status !== "Tidak merespons")
-        this.update({ status: "Tidak merespons", error: HANDSHAKE_FAILED });
+        this.update({
+          status: "Tidak merespons",
+          error: `${HANDSHAKE_FAILED} ${this.diagnose()}`,
+        });
     }
     if (this.nonce) {
       this.transport?.send(this.message("PING"));
       if (this.state.ack < this.seq && Date.now() - this.lastSend > 2000)
         this.sendState();
-      if (Date.now() - this.lastSeen > 5000)
-        this.update({ status: "Tidak merespons" });
+      if (
+        Date.now() - this.lastSeen > 5000 &&
+        this.state.status !== "Tidak merespons"
+      )
+        this.update({
+          status: "Tidak merespons",
+          error: `${STOPPED_ANSWERING} ${this.diagnose()}`,
+        });
     }
+  }
+  /**
+   * Why the projector window does not answer, from what this window can see
+   * of it (both run SAGI on the same address, so it can look inside), in
+   * words the operator can pass on.
+   */
+  diagnose(): string {
+    const output = this.output;
+    if (!output || output.closed) return "";
+    let href = "",
+      ready = "",
+      visible = "";
+    try {
+      href = output.location.href;
+      ready = output.document.readyState;
+      visible = output.document.visibilityState;
+    } catch {
+      return "Diagnosis: jendela proyektor menampilkan halaman error (mis. tidak ada internet), bukan SAGI.";
+    }
+    if (!href || href === "about:blank")
+      return "Diagnosis: jendela proyektor belum memuat SAGI (alamat kosong).";
+    if (!new URL(href).hash.startsWith("#/projector"))
+      return "Diagnosis: jendela proyektor menampilkan dashboard SAGI, bukan layar proyektor.";
+    const probe = readProbe(output);
+    if (!probe)
+      return ready === "complete"
+        ? "Diagnosis: SAGI tidak berjalan di jendela proyektor."
+        : "Diagnosis: jendela proyektor masih memuat SAGI (internet lambat?).";
+    const facts = [
+      `versi ${probe.build}${probe.build === SAGI_BUILD ? "" : ` (di sini ${SAGI_BUILD})`}`,
+      `terkirim ${probe.sent}`,
+      `diterima ${probe.received}`,
+      `BroadcastChannel ${probe.channel ? "ya" : "tidak"}`,
+      `opener ${output.opener ? "ya" : "tidak"}`,
+      `layar ${visible === "visible" ? "terlihat" : "tersembunyi"}`,
+    ].join(", ");
+    return probe.errors.length
+      ? `Diagnosis: jendela proyektor error: ${probe.errors[0]} (${facts}).`
+      : `Diagnosis: ${facts}.`;
   }
   publish(live: Live, seq: number) {
     this.authorized();

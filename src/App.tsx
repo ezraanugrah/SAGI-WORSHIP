@@ -270,11 +270,18 @@ export default function App() {
   }
   // A new version installs itself after a short notice, but only while
   // nothing is LIVE, no recovery waits and the projector window is closed;
-  // otherwise the banner waits for the operator.
+  // otherwise the banner waits for the operator. Also when the projector
+  // window never answered: nothing reached the audience, and the new
+  // version may be the one that fixes it.
+  const link = presentationState.connection;
+  // LIVE that never reached the projector (it never confirmed a slide):
+  // nothing is on air, so it does not hold back a new version.
+  const onAir = !!presentationState.live && link.ack >= 0;
   const quiet =
-    !presentationState.live &&
     !presentationState.recovery &&
-    ["Belum dibuka", "Ditutup"].includes(presentationState.connection.status);
+    ((!presentationState.live &&
+      ["Belum dibuka", "Ditutup"].includes(link.status)) ||
+      (!onAir && link.status === "Tidak merespons"));
   const autoUpdate = !!update && quiet && !later && !updating;
   useEffect(() => {
     if (!autoUpdate) {
@@ -481,7 +488,7 @@ export default function App() {
             <div className="notice update-banner" role="status">
               <span>
                 {t("Versi baru SAGI tersedia.")}
-                {presentationState.live
+                {onAir && autoIn === null
                   ? ` ${t("LIVE sedang berjalan: muat versi baru setelah ibadah selesai.")}`
                   : autoIn !== null
                     ? ` ${t("Dipasang otomatis dalam {n} detik.", { n: autoIn })}`
@@ -497,7 +504,7 @@ export default function App() {
                 disabled={updating}
                 onClick={() => {
                   if (
-                    presentationState.live &&
+                    onAir &&
                     !window.confirm(
                       t(
                         "LIVE sedang berjalan. Halaman ini akan dimuat ulang; layar proyektor tetap menampilkan slide terakhir dan Anda perlu Resume. Lanjutkan?",

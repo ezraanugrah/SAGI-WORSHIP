@@ -355,6 +355,8 @@ export const EN: Record<string, string> = {
   "Lagu dan referensi jadwal dihapus.":
     "Song and its schedule references deleted.",
   "Lagu diduplikasi.": "Song duplicated.",
+  "Layar proyektor SAGI · menunggu jendela utama SAGI. Klik Go Live atau Reconnect di SAGI.":
+    "SAGI projector screen · waiting for the main SAGI window. Click Go Live or Reconnect in SAGI.",
   "Lagu ditambahkan ke jadwal.": "Song added to the schedule.",
   "Lagu ditambahkan ke Week 1.": "Song added to Week 1.",
   "Lagu ditambahkan ke Week.": "Song added to the Week.",

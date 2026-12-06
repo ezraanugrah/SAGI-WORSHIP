@@ -4800,3 +4800,15 @@ footer > span:last-child {
 .sagi-ui .lang-toggle:hover {
   background: var(--sg-raised-hover);
 }
+/* Only before the projector window is connected (never during LIVE). */
+.projector-waiting {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: 90vw;
+  color: #8a8178;
+  font-size: 14px;
+  text-align: center;
+}
