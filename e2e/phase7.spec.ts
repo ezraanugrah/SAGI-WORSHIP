@@ -1,4 +1,5 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
+import { openSettings } from "./settingsHelpers";
 import { dropBlankSlide } from "./songHelpers";
 import { previewPosition } from "./previewHelpers";
 import { dragToWeek, mediaCard, openWeek } from "./dragHelpers";
@@ -6,7 +7,7 @@ import { imageFile, nodeBuffer, videoFile } from "./mediaFixtures";
 import { createTheme } from "./themeHelpers";
 const BufferNode = (globalThis as any).Buffer;
 async function settings(page: Page) {
-  await page.getByRole("link", { name: "Pengaturan", exact: true }).click();
+  await openSettings(page, "Cadangan & data");
   await expect(
     page.getByText("Backup & Recovery", { exact: true }),
   ).toBeVisible();

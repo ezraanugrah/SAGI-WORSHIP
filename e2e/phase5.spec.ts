@@ -99,8 +99,12 @@ test("pictures work offline and mixed schedules reorder, cross from item to item
   await image(page, "original.png", "#3b82c4");
   await dragToWeek(mediaCard(page, "original.png"));
   await expect(page.getByTestId("schedule-item")).toHaveCount(2);
-  await page.getByLabel("Naikkan item 2", { exact: true }).focus();
-  await page.keyboard.press("Enter");
+  await page
+    .getByTestId("schedule-item")
+    .nth(1)
+    .locator(".item-inspect")
+    .focus();
+  await page.keyboard.press("Alt+ArrowUp");
   await expect(page.getByTestId("schedule-item").first()).toContainText(
     "original.png",
   );

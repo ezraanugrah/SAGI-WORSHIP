@@ -5074,22 +5074,156 @@ footer > span:last-child {
   }
 }
 
-/* Pengaturan: two columns of cards, each card only as tall as its content
-   (no stretched empty space); one column on narrow screens. */
-.sagi-ui .settings-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 14px;
-}
-.sagi-ui .settings-col {
+/* Pengaturan: a menu on the left and the chosen part's cards side by side
+   on the right, instead of one long page. On a laptop the page itself does
+   not scroll; a tall part scrolls inside the right side. */
+.sagi-ui .settings-layout {
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
-  gap: 14px;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+}
+.sagi-ui .settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 14px 10px;
+  border: 1px solid var(--sg-line);
+  border-radius: 10px;
+  background: var(--sg-panel);
+}
+.sagi-ui .settings-nav .heading {
+  margin: 0 6px 4px;
+}
+.sagi-ui .settings-tabs {
+  display: grid;
+  gap: 2px;
+}
+.sagi-ui .settings-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #c9ced4;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.sagi-ui .settings-tabs button svg {
+  flex: none;
+  color: var(--sg-muted);
+}
+.sagi-ui .settings-tabs button:hover {
+  background: var(--sg-raised);
+}
+.sagi-ui .settings-tabs button.selected {
+  background: var(--sg-orange);
+  color: #111;
+}
+.sagi-ui .settings-tabs button.selected svg {
+  color: #111;
+}
+.sagi-ui .settings-version {
+  margin-top: auto;
+  display: grid;
+  gap: 3px;
+  padding: 12px 6px 2px;
+  border-top: 1px solid var(--sg-edge);
+  color: var(--sg-muted);
+  font-size: 10px;
+}
+.sagi-ui .settings-version-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  color: var(--sg-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.sagi-ui .settings-version strong {
+  color: var(--sg-text);
+  font-size: 12px;
+}
+.sagi-ui .settings-version .field-help {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+.sagi-ui .settings-version .button {
+  justify-self: start;
+  margin-top: 6px;
+}
+.sagi-ui .settings-version p[role="status"] {
+  margin: 4px 0 0;
+  color: var(--sg-text);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.sagi-ui .settings-body {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.sagi-ui .settings-pane {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+.sagi-ui .settings-pane.single {
+  grid-template-columns: minmax(0, 680px);
+}
+.sagi-ui .settings-pane[hidden] {
+  display: none;
+}
+.sagi-ui .settings-stack {
+  display: grid;
+  gap: 10px;
   align-content: start;
   min-width: 0;
 }
+@media (min-width: 761px) and (min-height: 520px) {
+  .sagi-ui.app-shell[data-page="settings"] {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .sagi-ui.app-shell[data-page="settings"] main {
+    overflow: hidden;
+  }
+}
+/* Narrow screens: the cards of a part stack inside the right side. */
 @media (max-width: 900px) {
-  .sagi-ui .settings-grid {
+  .sagi-ui .settings-pane {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Phones: the menu becomes one row of buttons above the cards. */
+@media (max-width: 760px) {
+  .sagi-ui .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sagi-ui .settings-tabs {
+    display: flex;
+    overflow-x: auto;
+  }
+  .sagi-ui .settings-tabs button {
+    width: auto;
+    flex: none;
+    white-space: nowrap;
+  }
+  .sagi-ui .settings-body {
+    overflow: visible;
   }
 }
 .sagi-ui .settings-panel .settings-content > .button,
@@ -5121,7 +5255,8 @@ footer > span:last-child {
   margin: 0;
 }
 .sagi-ui .settings-panel .type-sample {
-  margin: 0 0 16px;
+  margin: 0;
+  min-height: 180px;
   background: #08090b;
 }
 /* Backup & Recovery: buttons as wide as their text, file picker on its own
@@ -5160,4 +5295,30 @@ footer > span:last-child {
 }
 .sagi-ui .output-fill .output-slot:empty {
   display: none;
+}
+
+/* Jadwal Ibadah: no up/down arrows; a row is dragged (it fades) and an
+   orange line marks where it lands. */
+.sagi-ui .schedule-items > li {
+  position: relative;
+}
+.sagi-ui .schedule-items > li[data-dragging] {
+  opacity: 0.45;
+}
+.sagi-ui .schedule-items > li[data-drop]::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sg-orange);
+  content: "";
+  pointer-events: none;
+}
+.sagi-ui .schedule-items > li[data-drop="before"]::after {
+  top: -3px;
+}
+.sagi-ui .schedule-items > li[data-drop="after"]::after {
+  bottom: -3px;
 }

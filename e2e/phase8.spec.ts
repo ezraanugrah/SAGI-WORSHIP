@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openSettings } from "./settingsHelpers";
 import { dropBlankSlide } from "./songHelpers";
 import { dragToWeek, openWeek } from "./dragHelpers";
 const BufferNode = (globalThis as any).Buffer;
@@ -16,7 +17,7 @@ async function song(page: Page, text = "Synthetic phase eight lyrics") {
     .click();
 }
 async function settings(page: Page) {
-  await page.getByRole("link", { name: "Pengaturan", exact: true }).click();
+  await openSettings(page, "Cadangan & data");
 }
 async function exported(page: Page) {
   const pending = page.waitForEvent("download");

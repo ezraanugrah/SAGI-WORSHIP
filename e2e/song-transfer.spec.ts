@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openSettings } from "./settingsHelpers";
 import { dropBlankSlide } from "./songHelpers";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const BufferNode = (globalThis as any).Buffer;
@@ -19,7 +20,7 @@ async function addSong(page: Page, title: string, lyrics: string) {
   await expect(editor).toHaveCount(0);
 }
 async function songBackup(page: Page) {
-  await page.getByRole("link", { name: "Pengaturan", exact: true }).click();
+  await openSettings(page, "Cadangan & data");
   return page.locator(".song-transfer");
 }
 const musik = (page: Page) => page.getByTestId("song-row");

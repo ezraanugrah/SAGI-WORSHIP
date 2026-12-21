@@ -91,7 +91,9 @@ const SESSION = "sagi-sync-session",
   SCHEDULE_STATE = "sagi-sync-schedules",
   DELETED = "deleted",
   OVERLAP_MS = 60000,
-  PAGE = 1000;
+  PAGE = 1000,
+  /** Songs gone at once from this laptop that mean "lost", not "deleted". */
+  LOST_MIN = 3;
 /** Plain-language reason for a refused sign-in (Supabase Auth answer). */
 export async function loginRefusal(response: Response) {
   let code = "",
@@ -487,6 +489,21 @@ export class SongSync {
   private async push(state: State, result: SyncResult) {
     const songs = (await this.repo.load()).songs;
     let stale = false;
+    // Songs are deleted one at a time. When most of the songs this laptop
+    // knew are gone at once (the browser cleared its storage, or the data
+    // was replaced), that is a loss, not a deletion: the other laptops keep
+    // them and this laptop gets them back from the server.
+    const here = new Set(songs.map((s) => s.id)),
+      live = Object.entries(state.known).filter(([, k]) => k.hash !== DELETED),
+      gone = live.filter(([id]) => !here.has(id));
+    if (gone.length >= LOST_MIN && gone.length * 2 > live.length) {
+      for (const [id] of gone) delete state.known[id];
+      state.cursor = "";
+      result.notes.push(
+        `${gone.length} lagu tidak ada di laptop ini; diambil lagi dari server (tidak dihapus di laptop lain). Untuk menghapus lagu, hapus satu per satu.`,
+      );
+      return true;
+    }
     for (const song of songs) {
       const hash = await songHash(song),
         known = state.known[song.id];

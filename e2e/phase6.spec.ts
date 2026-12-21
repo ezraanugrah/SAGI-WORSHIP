@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openSettings } from "./settingsHelpers";
 import { dropBlankSlide } from "./songHelpers";
 import { projectorWindow } from "./projectorHelpers";
 import { previewReady } from "./previewHelpers";
@@ -251,7 +252,7 @@ test("advanced resolution/scaling affects preparation only and the theme editor 
   await apply(page);
   const p = await output(page);
   await live(page, p);
-  await page.getByRole("link", { name: "Pengaturan", exact: true }).click();
+  await openSettings(page, "Layar & tema");
   await page
     .getByLabel("Reference canvas", { exact: true })
     .selectOption("720");

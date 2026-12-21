@@ -1411,3 +1411,65 @@ test("with two screens but no screen permission yet, Go Live explains how to rea
     page.getByLabel("Layar tujuan", { exact: true }).locator("option:checked"),
   ).toHaveText("HDMI Proyektor");
 });
+
+test("Pengaturan has a menu on the left, the version under it, and each part's cards side by side; the page fits the laptop screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#/settings");
+  const menu = page.getByRole("tablist", { name: "Bagian pengaturan" }),
+    tabs = menu.getByRole("tab");
+  await expect(tabs).toHaveText([
+    "Tampilan lirik",
+    "Video & audio",
+    "Layar & tema",
+    "Cadangan & data",
+    "Shortcut",
+  ]);
+  // Tampilan lirik first: typography and the sample side by side.
+  await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+  const typo = page.getByText("Tipografi lirik", { exact: true }),
+    sample = page.getByText("Contoh tampilan lirik", { exact: true });
+  await expect(typo).toBeVisible();
+  await expect(sample).toBeVisible();
+  const a = (await typo.boundingBox())!,
+    b = (await sample.boundingBox())!;
+  expect(Math.abs(a.y - b.y)).toBeLessThan(4);
+  expect(b.x).toBeGreaterThan(a.x + 300);
+  // The version sits under the menu and is always in sight.
+  const version = page.getByTestId("build-label"),
+    nav = (await page
+      .getByRole("navigation", { name: "Menu pengaturan" })
+      .boundingBox())!;
+  await expect(version).toBeVisible();
+  const v = (await version.boundingBox())!;
+  expect(v.x).toBeLessThan(nav.x + nav.width);
+  expect(v.y).toBeGreaterThan((await tabs.last().boundingBox())!.y);
+  // Another part: only its cards show.
+  await menu.getByRole("tab", { name: "Cadangan & data", exact: true }).click();
+  await expect(page.getByText("Cadangan lagu", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Backup & Recovery", { exact: true }),
+  ).toBeVisible();
+  await expect(typo).toBeHidden();
+  await expect(version).toBeVisible();
+  // Arrow keys move through the menu.
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    menu.getByRole("tab", { name: "Shortcut", exact: true }),
+  ).toBeFocused();
+  await expect(
+    page.getByText("Shortcut presentasi", { exact: true }),
+  ).toBeVisible();
+  // The chosen part is remembered after a reload.
+  await page.reload();
+  await expect(
+    menu.getByRole("tab", { name: "Shortcut", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  // On a laptop the page itself does not scroll.
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollHeight <= window.innerHeight + 1,
+    ),
+  ).toBe(true);
+});

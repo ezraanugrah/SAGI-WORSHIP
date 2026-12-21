@@ -217,13 +217,17 @@ test("schedule drag ordering and keyboard alternative persist", async ({
   await items.nth(0).dragTo(items.nth(2));
   await expect(items.nth(0)).toContainText("Beta rehearsal");
   await expect(items.nth(2)).toContainText("Alpha rehearsal");
-  const up = page.getByRole("button", { name: "Naikkan item 3", exact: true });
-  await up.focus();
-  await page.keyboard.press("Enter");
-  await expect(items.nth(1)).toContainText("Alpha rehearsal");
+  // No up/down arrows: Alt+Up on the item moves it and keeps the focus.
+  await expect(page.getByRole("button", { name: /^Naikkan item/ })).toHaveCount(
+    0,
+  );
   await expect(
-    page.getByRole("button", { name: "Naikkan item 2", exact: true }),
-  ).toBeFocused();
+    page.getByRole("button", { name: /^Turunkan item/ }),
+  ).toHaveCount(0);
+  await items.nth(2).locator(".item-inspect").focus();
+  await page.keyboard.press("Alt+ArrowUp");
+  await expect(items.nth(1)).toContainText("Alpha rehearsal");
+  await expect(items.nth(1).locator(".item-inspect")).toBeFocused();
   await page.reload();
   await expect(items.nth(1)).toContainText("Alpha rehearsal");
 });
@@ -405,8 +409,9 @@ test("production shell, song edits, schedules and ordering persist fully offline
   await dragToWeek(row(page, "Offline new composition"));
   await expect(page.getByTestId("schedule-item")).toHaveCount(2);
   await page
-    .getByRole("button", { name: "Naikkan item 2", exact: true })
-    .click();
+    .getByTestId("schedule-item")
+    .nth(1)
+    .dragTo(page.getByTestId("schedule-item").first());
   await expect(page.getByTestId("schedule-item").first()).toContainText(
     "Offline new composition",
   );

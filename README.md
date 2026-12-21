@@ -63,7 +63,9 @@ Suite mencakup CRUD, urutan lagu/jadwal, reload, draft/retry, transaksi gagal, d
 - **Kolom Lirik:** seret slide lagu naik/turun (atau Alt+↑/↓) untuk mengubah urutan bagian; tersimpan di lagu. **Edit teks** pada slide lagu menyimpan teksnya ke lagu.
 - **Lagu baru** dimulai dengan bagian 1 kosong yang terkunci (slide kosong); **Urutan presentasi** di editor diseret.
 - **Pengaturan › Cadangan lagu:** ekspor semua lagu ke satu file dan impor di laptop lain (hanya menambah). Saat aplikasi dibuka, browser diminta menyimpan data secara permanen.
-- **Dihapus:** tema bawaan Sunset, Ocean, dan Purple (hanya **Default Black**; data lama yang memakainya tampil hitam polos), tab **Presentations** (PDF tidak bisa diimpor lagi; PDF lama dan item PDF di jadwal tidak dihapus), **Susun Otomatis**, bar **Siap tayang**, teks petunjuk di kotak kosong Jadwal Ibadah/Lirik, dan edisi terjemahan (AYT · 2024, KJV · 1769) di slide ayat. Label versi pindah dari bawah logo ke **Pengaturan › Versi SAGI**. Pengaturan kini dua kolom dengan kartu setinggi isinya.
+- **Dihapus:** tema bawaan Sunset, Ocean, dan Purple (hanya **Default Black**; data lama yang memakainya tampil hitam polos), tab **Presentations** (PDF tidak bisa diimpor lagi; PDF lama dan item PDF di jadwal tidak dihapus), **Susun Otomatis**, bar **Siap tayang**, teks petunjuk di kotak kosong Jadwal Ibadah/Lirik, edisi terjemahan (AYT · 2024, KJV · 1769) di slide ayat, dan tanda panah naik/turun di item Jadwal Ibadah (urutan diubah dengan diseret, atau Alt+↑/↓). Label versi ada di bawah menu Pengaturan.
+- **Pengaturan:** menu di kiri (Tampilan lirik, Video & audio, Layar & tema, Cadangan & data, Shortcut) dengan kartu bagian yang dipilih berdampingan di kanan. **Versi SAGI** dan Periksa pembaruan selalu ada di bawah menu.
+- **Lagu Musik aman:** lagu baru tersimpan otomatis di laptop. Bila banyak lagu tiba-tiba hilang dari satu laptop (data browser terhapus), sinkron mengambilnya lagi dari server dan tidak menghapusnya di laptop lain.
 
 ## Sinkron lagu antar laptop
 

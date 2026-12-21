@@ -135,6 +135,49 @@ describe("Musik on two laptops", () => {
     await b.sync.run();
     expect(await titles(b.repo)).toEqual([]);
   });
+  it("songs that vanish from a laptop all at once (storage cleared) come back and are not deleted on the other laptops", async () => {
+    const a = laptop(),
+      b = laptop();
+    await a.sync.signIn("tim@gereja.id", "rahasia");
+    await b.sync.signIn("tim@gereja.id", "rahasia");
+    for (const title of ["Satu", "Dua", "Tiga", "Empat"])
+      await add(a.repo, title);
+    await a.sync.run();
+    await b.sync.run();
+    expect(await titles(b.repo)).toEqual(["Dua", "Empat", "Satu", "Tiga"]);
+    // Laptop A loses its songs but keeps its sync notes (browser storage
+    // emptied): a fresh database with the same browser storage.
+    const storage = memory();
+    const before = laptop();
+    const wiped = new SongSync(config, before.repo, storage, server.fetch);
+    await wiped.signIn("tim@gereja.id", "rahasia");
+    await wiped.run();
+    expect(await titles(before.repo)).toEqual(["Dua", "Empat", "Satu", "Tiga"]);
+    const emptied = laptop();
+    const again = new SongSync(config, emptied.repo, storage, server.fetch);
+    const r = await again.run();
+    expect(r.notes.join(" ")).toMatch(/4 lagu tidak ada di laptop ini/);
+    // Nothing was deleted anywhere; the songs are back on this laptop.
+    expect([...server.rows.values()].every((row) => !row.deleted)).toBe(true);
+    expect(await titles(emptied.repo)).toEqual([
+      "Dua",
+      "Empat",
+      "Satu",
+      "Tiga",
+    ]);
+    await b.sync.run();
+    expect(await titles(b.repo)).toEqual(["Dua", "Empat", "Satu", "Tiga"]);
+    expect(await again.run()).toMatchObject({ pulled: 0, pushed: 0 });
+    // Deleting one song on purpose still reaches the other laptop.
+    const one = (await emptied.repo.load()).songs.find(
+      (s) => s.title === "Dua",
+    )!;
+    await emptied.repo.deleteSong(one.id, one.revision);
+    await again.run();
+    expect(server.rows.get(one.id)?.deleted).toBe(true);
+    await b.sync.run();
+    expect(await titles(b.repo)).toEqual(["Empat", "Satu", "Tiga"]);
+  });
   it("a song's own background (Latar lagu) follows on the other laptop", async () => {
     const a = laptop(),
       b = laptop();

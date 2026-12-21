@@ -330,7 +330,7 @@ Tata letak mengikuti gambar referensi dengan warna gelap/oranye yang sama. Data,
 
 ### Latar per lagu, Lirik bisa diseret, Edit teks tersimpan ke lagu, ekspor/impor lagu
 
-Fitur dari Worship-App. Sinkron antar laptop dan tombol naik/turun di Jadwal Ibadah tetap ada.
+Fitur dari Worship-App. Sinkron antar laptop tetap ada.
 
 - **Latar per lagu.** Tiap lagu bisa punya latar sendiri:
   - **kotak latar** di kiri tiap lagu di Jadwal Ibadah: klik, lalu pilih *Otomatis* atau salah satu tema (hanya untuk Week itu);
@@ -352,9 +352,41 @@ Fitur dari Worship-App. Sinkron antar laptop dan tombol naik/turun di Jadwal Iba
   - edisi terjemahan (**AYT · 2024**, **KJV · 1769**) di baris referensi slide ayat: hanya "Kejadian 1:1" / "Genesis 1:1".
 - **Label versi** (mis. "v0.7.1 · 6 Des, 09.02") pindah dari bawah logo ke **Pengaturan › Versi SAGI**.
 - **Tata letak:**
-  - **Pengaturan** kini dua kolom dengan kartu setinggi isinya, tanpa ruang kosong. Contoh lirik pindah ke Tipografi lirik, dan kartu Tema tampilan dihapus;
+  - kartu **Tema tampilan** di Pengaturan dihapus (susunan Pengaturan yang baru ada di bagian berikutnya);
   - **Jadwal Ibadah | Lirik | Live Output**: kotak kosong sejajar dengan monitor, dan Live Output tidak lagi menyisakan pita kosong di bawah tombolnya, jadi monitornya lebih besar.
 - **Laptop lain:** cukup klik **Muat versi baru** saat banner muncul. Laptop yang belum diperbarui tetap bisa sinkron: lagu tanpa latar lagu tidak berubah sama sekali di server. Lagu yang punya latar lagu tetap terbaca di laptop lama, tetapi latarnya baru terlihat setelah laptop itu diperbarui.
+
+### Pengaturan dengan menu kiri, Jadwal tanpa panah, lagu Musik lebih aman
+
+- **Pengaturan** disusun seperti Worship-App, dengan warna dan istilah SAGI:
+  - menu di kiri: **Tampilan lirik**, **Video & audio**, **Layar & tema**, **Cadangan & data**, **Shortcut**;
+  - kartu bagian yang dipilih tampil berdampingan di kanan:
+
+    | Bagian | Kartu |
+    | --- | --- |
+    | Tampilan lirik | Tipografi lirik, Contoh tampilan lirik |
+    | Video & audio | Preferensi video & audio |
+    | Layar & tema | Themes & Advanced Settings, Display output |
+    | Cadangan & data | Cadangan lagu dan Data & penyimpanan, Backup & Recovery |
+    | Shortcut | Shortcut presentasi |
+
+  - **Versi SAGI** dan **Periksa pembaruan** selalu terlihat di bawah menu;
+  - di laptop halamannya tidak bergulir; bagian yang panjang bergulir di sisi kanan;
+  - bagian terakhir yang dipilih diingat setelah dimuat ulang. Panah ↑/↓ berpindah bagian;
+  - di HP menu menjadi satu baris di atas kartu.
+- **Jadwal Ibadah:**
+  - tanda panah naik/turun di tiap item dihapus;
+  - urutan diubah dengan **diseret**: item yang diseret memudar dan garis oranye menandai tempatnya mendarat;
+  - lewat keyboard: Alt+↑/↓ pada item.
+- **Lagu di Musik tidak hilang:**
+  - lagu baru tetap ada setelah aplikasi dimuat ulang, tab ditutup lalu dibuka lagi, editor langsung ditutup setelah mengetik, atau lagunya dikeluarkan dari Jadwal Ibadah / **Kosongkan jadwal**;
+  - dengan sinkron antar laptop: bila sebagian besar lagu (3 atau lebih) tiba-tiba tidak ada di satu laptop, misalnya karena data browser terhapus, laptop itu **tidak** menghapusnya di laptop lain. Lagu-lagu itu diambil lagi dari server, dan status sinkron menulis "… lagu tidak ada di laptop ini; diambil lagi dari server";
+  - menghapus lagu satu per satu tetap sampai ke laptop lain.
+- Tes:
+  - E2E `musik-tetap.spec.ts` (lagu baru tetap ada);
+  - E2E menu Pengaturan;
+  - unit sinkron (lagu yang hilang sekaligus tidak dihapus di server);
+  - tes urutan Jadwal memakai seret dan Alt+↑.
 
 ## [0.7.1] — 10 November 2026
 
