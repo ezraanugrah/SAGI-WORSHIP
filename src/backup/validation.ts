@@ -203,11 +203,17 @@ export async function validateRows(
           "language",
           "order",
           "sectionIds",
+          "themeId",
           "revision",
           "createdAt",
           "updatedAt",
         ]);
         valid = validSong(assembleSong(v as any, list("song_sections") as any));
+        // Latar lagu: a built-in or a theme in the same backup.
+        if (v.themeId)
+          valid &&=
+            v.themeId.startsWith("builtin:") ||
+            validTheme(get("themes", v.themeId));
         break;
       case "song_sections":
         fields(v, ["id", "songId", "type", "label", "text"]);
@@ -451,6 +457,7 @@ export async function validateRows(
             "language",
             "sections",
             "order",
+            "themeId",
           ]);
           for (const section of v.value.sections ?? [])
             fields(section, ["id", "songId", "type", "label", "text"]);

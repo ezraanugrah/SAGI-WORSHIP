@@ -24,6 +24,8 @@ import {
   type Workspace,
 } from "../domain/models";
 import { WriterGate } from "./writer";
+import { songFingerprint } from "./songTransfer";
+import { retiredTheme } from "../themes/builtins";
 import { weekName, weekSchedules } from "../domain/weeks";
 type Tx = IDBPTransaction<unknown, string[], "readwrite">;
 const writeStores = [
@@ -368,6 +370,91 @@ export class Repository {
       };
       await this.putSong(tx, copy);
       return copy;
+    });
+  }
+  /**
+   * Adds songs read from an exported song file to Musik, in one
+   * transaction. A song already here (same title, author and lyrics) is
+   * skipped; nothing on this laptop is changed or removed. Each imported song
+   * keeps its id when that id is free, else gets a new one; its parts always
+   * get new ids.
+   */
+  async importSongs(songs: (SongInput & { id: string })[]) {
+    // Backgrounds on this laptop: a song keeps its Latar lagu only if it is
+    // here, else it uses the main background.
+    const db = await openDatabase(this.name);
+    let themes: Set<string>;
+    try {
+      themes = new Set(
+        (await db.getAll("themes"))
+          .map((row) => row?.id)
+          .filter((key): key is string => typeof key === "string"),
+      );
+    } finally {
+      db.close();
+    }
+    const hasTheme = (key: string | null | undefined) =>
+      !!key &&
+      !retiredTheme(key) &&
+      (key.startsWith("builtin:") || themes.has(key));
+    return this.write(async (tx) => {
+      const rows = await tx.objectStore("songs").getAll(),
+        parts = await tx.objectStore("song_sections").getAll(),
+        ids = new Set<string>(rows.map((r) => r.id)),
+        known = new Set<string>();
+      for (const row of rows) {
+        const song = assembleSong(
+          row,
+          parts.filter((p) => p.songId === row.id),
+        );
+        if (validSong(song)) known.add(songFingerprint(song));
+      }
+      let added = 0,
+        skipped = 0;
+      for (const input of songs) {
+        const fingerprint = songFingerprint(input);
+        if (known.has(fingerprint)) {
+          skipped++;
+          continue;
+        }
+        const songId =
+          ids.has(input.id) ||
+          (await tx.objectStore("settings").get(tombstone(input.id)))
+            ? id()
+            : input.id;
+        const map = new Map(input.sections.map((s) => [s.id, id()])),
+          time = now();
+        const song: Song = {
+          title: input.title.trim(),
+          author: input.author,
+          category: input.category,
+          language: input.language,
+          ...(hasTheme(input.themeId) ? { themeId: input.themeId } : {}),
+          id: songId,
+          sections: input.sections.map((s) => ({
+            id: map.get(s.id)!,
+            songId,
+            type: s.type,
+            label: s.label,
+            text: s.text,
+          })),
+          order: input.order.map((key) => map.get(key)!),
+          revision: 1,
+          createdAt: time,
+          updatedAt: time,
+        };
+        requireSong(song, songId);
+        const { sections, ...row } = song;
+        await tx
+          .objectStore("songs")
+          .put({ ...row, sectionIds: sections.map((x) => x.id) });
+        for (const section of sections)
+          await tx.objectStore("song_sections").put(section);
+        ids.add(songId);
+        known.add(fingerprint);
+        added++;
+      }
+      return { added, skipped };
     });
   }
   async deleteSong(songId: string, revision: number) {

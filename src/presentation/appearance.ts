@@ -8,7 +8,7 @@ import { SCRIPTURE_FOOTER, columnMeasure, type Measure } from "./layout";
 import type { Workspace } from "../domain/models";
 import type { Selection } from "./generateSlides";
 import type { ThemeRepository } from "../data/themeRepository";
-import { signature } from "../themes/builtins";
+import { retiredTheme, signature } from "../themes/builtins";
 import {
   DEFAULT_OUTLINE_PX,
   LYRIC_COLOR,
@@ -23,6 +23,8 @@ export type AppearanceContext = {
   settings: AdvancedSettings;
   defaultTheme?: ThemeSnapshot;
   byItem: Record<string, ThemeSnapshot>;
+  /** A song shown on its own (not from a Week): its Latar lagu. */
+  bySong?: Record<string, ThemeSnapshot>;
   /** Scriptures' own background (Latar ayat); themes never apply to verses. */
   scripture?: ThemeSnapshot;
 };
@@ -218,22 +220,48 @@ export async function resolveAppearance(
     if (!cache.has(id)) cache.set(id, await repo.resolve(id));
     return cache.get(id)!;
   };
-  let defaultId = config.defaultThemeId;
+  // A removed built-in theme (Sunset, Ocean, Purple) counts as none.
+  const usable = (id: string | null | undefined) =>
+    id && !retiredTheme(id) ? id : null;
+  let defaultId = usable(config.defaultThemeId);
   if (override?.scope === "all" || (selection.kind !== "schedule" && override))
     defaultId = override.id;
   const defaultTheme = defaultId ? await resolve(defaultId) : undefined;
+  // A song's own background (Latar lagu). One that cannot be shown (its
+  // picture is gone) falls back to the main background instead of
+  // stopping the whole Week.
+  const songTheme = async (songId: string | undefined) => {
+    const id = usable(data.songs.find((s) => s.id === songId)?.themeId);
+    if (!id) return undefined;
+    try {
+      return await resolve(id);
+    } catch {
+      return undefined;
+    }
+  };
+  const bySong: Record<string, ThemeSnapshot> = {};
   if (selection.kind === "schedule") {
     const schedule = data.schedules.find((s) => s.id === selection.scheduleId);
     for (const key of schedule?.itemIds ?? []) {
       const item = data.items.find((i) => i.id === key);
       if (item && item.type !== "media") {
+        // Order: the background just applied (Terapkan), the item's own
+        // (Jadwal Ibadah), the song's own (editor lagu), the main one.
         const id =
           override && (override.scope === "all" || selection.itemId === key)
             ? override.id
-            : item.themeId;
-        if (id) byItem[key] = await resolve(id);
+            : usable(item.themeId);
+        const theme = id
+          ? await resolve(id)
+          : item.type === "song"
+            ? await songTheme(item.songId)
+            : undefined;
+        if (theme) byItem[key] = theme;
       }
     }
+  } else if (selection.kind === "song" && !override) {
+    const theme = await songTheme(selection.songId);
+    if (theme) bySong[selection.songId] = theme;
   }
   // Verses keep their own background whatever theme is chosen.
   const scripture = (await repo.list()).themes.some(
@@ -245,6 +273,7 @@ export async function resolveAppearance(
     settings: structuredClone(config),
     defaultTheme,
     byItem,
+    ...(Object.keys(bySong).length ? { bySong } : {}),
     ...(scripture ? { scripture } : {}),
   };
 }

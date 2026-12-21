@@ -96,7 +96,10 @@ export async function loadPreferences() {
       throw new Error(
         "Preferensi lokal tidak valid. Data dipertahankan; muat ulang atau pulihkan dari backup pada fase berikutnya.",
       );
-    return row.value as Preferences;
+    const value = row.value as Preferences;
+    // Sunset, Ocean and Purple were removed: such a choice reads as Default
+    // Black (the saved value itself is not rewritten until the next change).
+    return value.theme === "black" ? value : { ...value, theme: "black" };
   } finally {
     db.close();
   }

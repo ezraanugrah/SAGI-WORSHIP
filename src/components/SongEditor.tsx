@@ -1,11 +1,14 @@
 import { t } from "../i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Plus, X, ArrowUp, ArrowDown, GripVertical } from "lucide-react";
+import { Plus, X, GripVertical } from "lucide-react";
 import { SongAutosave, type SaveState } from "../data/autosave";
+import type { ThemeSnapshot } from "../themes/models";
+import { ThemeSwatch } from "./ThemeSwatch";
 import { Repository } from "../data/repository";
 import {
-  emptySong,
   id,
+  isBlankPart,
+  newSongInput,
   move,
   nextSectionChoice,
   sectionChoices,
@@ -24,7 +27,13 @@ export function SongEditor({
   editable,
   onClose,
   onSaved,
+  themes = [],
+  defaultThemeId,
 }: {
+  /** Backgrounds for Latar lagu (tab Latar, without Latar ayat). */
+  themes?: ThemeSnapshot[];
+  /** The main background, used when the song has none of its own. */
+  defaultThemeId?: string | null;
   songId: string;
   song?: Song;
   draft?: SongDraft;
@@ -34,7 +43,7 @@ export function SongEditor({
   onSaved: () => void;
 }) {
   const [value, setValue] = useState<SongInput>(() =>
-    structuredClone(draft?.value ?? song ?? emptySong(songId)),
+    structuredClone(draft?.value ?? song ?? newSongInput(songId)),
   );
   const [status, setStatus] = useState<SaveState>({
     message: draft
@@ -47,16 +56,15 @@ export function SongEditor({
   });
   const [announcement, setAnnouncement] = useState("");
   const mounted = useRef(true),
-    drag = useRef<number | null>(null);
+    drag = useRef<number | null>(null),
+    [dragging, setDragging] = useState<number | null>(null),
+    [dropAt, setDropAt] = useState<number | null>(null);
   const orderList = useRef<HTMLOListElement>(null),
     movedFocus = useRef<number | null>(null);
   useLayoutEffect(() => {
     if (movedFocus.current !== null) {
       const index = movedFocus.current;
-      const row = orderList.current?.children[index];
-      row
-        ?.querySelectorAll<HTMLButtonElement>("button")
-        [index > 0 ? 0 : 1]?.focus();
+      (orderList.current?.children[index] as HTMLElement | undefined)?.focus();
       movedFocus.current = null;
     }
   }, [value.order]);
@@ -89,6 +97,13 @@ export function SongEditor({
       window.removeEventListener("beforeunload", unload);
     };
   }, [saver]);
+  // Latar lagu: the song's own background, else the main one.
+  const latar = value.themeId ? value.themeId : "",
+    ownTheme = themes.find((th) => th.id === latar),
+    mainTheme = defaultThemeId
+      ? themes.find((th) => th.id === defaultThemeId)
+      : undefined,
+    latarShown = latar ? ownTheme : mainTheme;
   function update(next: SongInput) {
     setValue(next);
     saver.edit(next);
@@ -159,6 +174,40 @@ export function SongEditor({
             </label>
             {/* Only title and author are edited here. Category and language
                 stay in the data (backups, sync) unchanged. */}
+            <div className="song-latar">
+              <span id={`song-latar-${songId}`}>{t("Latar lagu")}</span>
+              <span className="song-latar-row">
+                {latarShown ? (
+                  <ThemeSwatch theme={latarShown} />
+                ) : (
+                  <span className="theme-swatch" aria-hidden="true" />
+                )}
+                <select
+                  aria-labelledby={`song-latar-${songId}`}
+                  title={t(
+                    "Dipakai setiap kali lagu ini tampil. Di Jadwal Ibadah, kotak latar tiap lagu bisa mengganti latar untuk Minggu itu saja.",
+                  )}
+                  value={latar}
+                  onChange={(e) =>
+                    update({ ...value, themeId: e.target.value || null })
+                  }
+                >
+                  <option value="">
+                    {mainTheme
+                      ? t("Latar utama ({name})", { name: mainTheme.name })
+                      : t("Latar utama")}
+                  </option>
+                  {themes.map((th) => (
+                    <option key={th.id} value={th.id}>
+                      {th.name}
+                    </option>
+                  ))}
+                  {latar && !ownTheme && (
+                    <option value={latar}>{t("Latar tidak tersedia")}</option>
+                  )}
+                </select>
+              </span>
+            </div>
           </div>
           <div className="section-heading">
             <h3>{t("Bagian lagu")}</h3>
@@ -188,149 +237,202 @@ export function SongEditor({
               {t("Tambah bagian")}
             </button>
           </div>
-          {value.sections.map((section, index) => (
-            <div className="song-section" key={section.id}>
-              <div className="section-fields">
+          {value.sections.map((section, index) => {
+            // Part 1 of a new song stays empty and locked (a blank slide);
+            // the lyrics start at part 2.
+            const locked = isBlankPart(section, index);
+            return (
+              <div
+                className="song-section"
+                key={section.id}
+                data-locked={locked ? "true" : undefined}
+              >
+                <div className="section-fields">
+                  <label>
+                    {t("Jenis bagian {n}", { n: index + 1 })}
+                    <select
+                      aria-label={`Jenis bagian ${index + 1}`}
+                      disabled={locked}
+                      value={locked ? "" : sectionName(section)}
+                      onChange={(e) => {
+                        const choice = sectionChoices.find(
+                          (c) => c.label === e.target.value,
+                        );
+                        if (!choice) return;
+                        update({
+                          ...value,
+                          sections: value.sections.map((s) =>
+                            s.id === section.id
+                              ? { ...s, type: choice.type, label: choice.label }
+                              : s,
+                          ),
+                        });
+                      }}
+                    >
+                      {/* A part saved earlier under another name (e.g.
+                        "Ending", "Verse 3") stays as it is until changed. */}
+                      {locked && <option value="" />}
+                      {!locked &&
+                        !sectionChoices.some(
+                          (c) => c.label === sectionName(section),
+                        ) && <option>{sectionName(section)}</option>}
+                      {!locked &&
+                        sectionChoices.map((c) => (
+                          <option key={c.label}>{c.label}</option>
+                        ))}
+                    </select>
+                  </label>
+                  <button
+                    className="icon-button danger"
+                    aria-label={`Hapus bagian ${index + 1}`}
+                    disabled={
+                      locked ||
+                      value.sections.length === 1 ||
+                      value.order.every((key) => key === section.id)
+                    }
+                    onClick={() =>
+                      update({
+                        ...value,
+                        sections: value.sections.filter(
+                          (s) => s.id !== section.id,
+                        ),
+                        order: value.order.filter((key) => key !== section.id),
+                      })
+                    }
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
                 <label>
-                  {t("Jenis bagian {n}", { n: index + 1 })}
-                  <select
-                    aria-label={`Jenis bagian ${index + 1}`}
-                    value={sectionName(section)}
-                    onChange={(e) => {
-                      const choice = sectionChoices.find(
-                        (c) => c.label === e.target.value,
-                      );
-                      if (!choice) return;
+                  {t("Lirik bagian {n}", { n: index + 1 })}
+                  <textarea
+                    aria-label={`Lirik bagian ${index + 1}`}
+                    rows={locked ? 2 : 4}
+                    maxLength={30000}
+                    disabled={locked}
+                    value={section.text}
+                    onChange={(e) =>
                       update({
                         ...value,
                         sections: value.sections.map((s) =>
                           s.id === section.id
-                            ? { ...s, type: choice.type, label: choice.label }
+                            ? { ...s, text: e.target.value }
                             : s,
                         ),
-                      });
-                    }}
-                  >
-                    {/* A part saved earlier under another name (e.g.
-                        "Ending", "Verse 3") stays as it is until changed. */}
-                    {!sectionChoices.some(
-                      (c) => c.label === sectionName(section),
-                    ) && <option>{sectionName(section)}</option>}
-                    {sectionChoices.map((c) => (
-                      <option key={c.label}>{c.label}</option>
-                    ))}
-                  </select>
+                      })
+                    }
+                  />
                 </label>
-                <button
-                  className="icon-button danger"
-                  aria-label={`Hapus bagian ${index + 1}`}
-                  disabled={
-                    value.sections.length === 1 ||
-                    value.order.every((key) => key === section.id)
-                  }
-                  onClick={() =>
-                    update({
-                      ...value,
-                      sections: value.sections.filter(
-                        (s) => s.id !== section.id,
-                      ),
-                      order: value.order.filter((key) => key !== section.id),
-                    })
-                  }
-                >
-                  <X size={16} />
-                </button>
               </div>
-              <label>
-                {t("Lirik bagian {n}", { n: index + 1 })}
-                <textarea
-                  aria-label={`Lirik bagian ${index + 1}`}
-                  rows={4}
-                  maxLength={30000}
-                  value={section.text}
-                  onChange={(e) =>
-                    update({
-                      ...value,
-                      sections: value.sections.map((s) =>
-                        s.id === section.id
-                          ? { ...s, text: e.target.value }
-                          : s,
-                      ),
-                    })
-                  }
-                />
-              </label>
-            </div>
-          ))}
+            );
+          })}
           <div className="section-heading">
             <div>
               <h3>{t("Urutan presentasi")}</h3>
               <p>
-                {t("Seret atau gunakan tombol naik/turun untuk mengurutkan.")}
+                {t(
+                  "Seret bagian ke posisi yang diinginkan untuk mengubah urutan.",
+                )}
               </p>
             </div>
           </div>
           <ol
             ref={orderList}
-            className="section-order"
+            className="section-order lyric-order"
             aria-label="Urutan bagian"
           >
             {value.order.map((sectionId, index) => (
               <li
                 key={`${sectionId}-${index}`}
                 draggable={editable}
+                // Order is changed by dragging; Alt+↑/↓ does the same from the
+                // keyboard, so no up/down buttons are needed.
+                tabIndex={editable ? 0 : undefined}
+                aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                data-dragging={dragging === index ? "true" : undefined}
+                data-drop={
+                  dropAt === index && dragging !== null && dragging !== index
+                    ? dragging < index
+                      ? "after"
+                      : "before"
+                    : undefined
+                }
+                onKeyDown={(e) => {
+                  if (!editable || !e.altKey) return;
+                  if (e.key === "ArrowUp" && index > 0) {
+                    e.preventDefault();
+                    reorder(index, index - 1, true);
+                  } else if (
+                    e.key === "ArrowDown" &&
+                    index < value.order.length - 1
+                  ) {
+                    e.preventDefault();
+                    reorder(index, index + 1, true);
+                  }
+                }}
                 onDragStart={(e) => {
                   drag.current = index;
+                  setDragging(index);
+                  e.dataTransfer.effectAllowed = "move";
                   e.dataTransfer.setData("text/plain", String(index));
                 }}
-                onDragOver={(e) => e.preventDefault()}
+                onDragOver={(e) => {
+                  if (drag.current === null) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (dropAt !== index) setDropAt(index);
+                }}
                 onDrop={(e) => {
                   e.preventDefault();
                   if (drag.current !== null) reorder(drag.current, index);
                   drag.current = null;
+                  setDragging(null);
+                  setDropAt(null);
                 }}
                 onDragEnd={() => {
                   drag.current = null;
+                  setDragging(null);
+                  setDropAt(null);
                 }}
                 data-testid="section-order-item"
               >
-                <GripVertical size={15} />
-                <span>
-                  {index + 1}.{" "}
-                  {(() => {
-                    const s = value.sections.find((x) => x.id === sectionId);
-                    return s ? sectionName(s) : "";
-                  })()}
-                </span>
-                <button
-                  className="icon-button"
-                  aria-label={`Naikkan bagian urutan ${index + 1}`}
-                  disabled={index === 0}
-                  onClick={() => reorder(index, index - 1, true)}
-                >
-                  <ArrowUp size={14} />
-                </button>
-                <button
-                  className="icon-button"
-                  aria-label={`Turunkan bagian urutan ${index + 1}`}
-                  disabled={index === value.order.length - 1}
-                  onClick={() => reorder(index, index + 1, true)}
-                >
-                  <ArrowDown size={14} />
-                </button>
-                <button
-                  className="icon-button"
-                  aria-label={`Hapus urutan ${index + 1}`}
-                  disabled={value.order.length === 1}
-                  onClick={() =>
-                    update({
-                      ...value,
-                      order: value.order.filter((_, i) => i !== index),
-                    })
-                  }
-                >
-                  <X size={14} />
-                </button>
+                {(() => {
+                  // Shown like the Lirik column: number, part, its lyrics.
+                  const s = value.sections.find((x) => x.id === sectionId);
+                  return (
+                    <>
+                      <span className="lyric-head">
+                        <span className="lyric-no" aria-hidden="true">
+                          {index + 1}
+                        </span>
+                        <strong className="order-name">
+                          {s ? sectionName(s) : ""}
+                        </strong>
+                        <GripVertical
+                          size={14}
+                          className="lyric-grip"
+                          aria-hidden="true"
+                        />
+                        <button
+                          className="icon-button"
+                          aria-label={`Hapus urutan ${index + 1}`}
+                          disabled={value.order.length === 1}
+                          onClick={() =>
+                            update({
+                              ...value,
+                              order: value.order.filter((_, i) => i !== index),
+                            })
+                          }
+                        >
+                          <X size={14} />
+                        </button>
+                      </span>
+                      <span className="lyric-text">
+                        {s?.text.trim() || t("(slide kosong)")}
+                      </span>
+                    </>
+                  );
+                })()}
               </li>
             ))}
           </ol>

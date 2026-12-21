@@ -1,6 +1,6 @@
 # Sinkron lagu, media, dan tema antar laptop (Supabase)
 
-Lagu di **Musik** (tab Songs), file di **Media** (gambar, video, dan PDF di Presentations), dan **tema buatan sendiri** di Themes bisa sama di semua laptop yang masuk dengan akun Supabase gereja: tambah, ubah, atau hapus di satu laptop, laptop lain ikut berubah dalam beberapa detik (file besar sesuai kecepatan internet). Data disimpan di database **Supabase** milik gereja; setiap laptop tetap menyimpan salinan offline, jadi ibadah tetap jalan tanpa internet.
+Lagu di **Musik** (tab Songs), file di **Media** (gambar dan video, juga PDF yang sudah diimpor dulu), dan **tema buatan sendiri** di Themes bisa sama di semua laptop yang masuk dengan akun Supabase gereja: tambah, ubah, atau hapus di satu laptop, laptop lain ikut berubah dalam beberapa detik (file besar sesuai kecepatan internet). Data disimpan di database **Supabase** milik gereja; setiap laptop tetap menyimpan salinan offline, jadi ibadah tetap jalan tanpa internet.
 
 Yang disinkronkan:
 

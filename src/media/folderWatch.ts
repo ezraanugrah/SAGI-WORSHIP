@@ -11,7 +11,7 @@
 import { openDB } from "idb";
 import type { MediaAsset } from "./models";
 
-/** Pictures and videos only, like the Media tab (PDFs go to Presentations). */
+/** Pictures and videos only, like the Media tab. */
 export const WATCH_EXTENSIONS = [
   ".jpg",
   ".jpeg",

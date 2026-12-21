@@ -4,7 +4,13 @@ import { deleteDB } from "idb";
 import { Repository } from "../data/repository";
 import { writerFixture, songFixture } from "../testHelpers";
 import { id as newId } from "../domain/models";
-import { OfflineError, SignedOutError, SongSync } from "./songSync";
+import {
+  OfflineError,
+  SignedOutError,
+  SongSync,
+  songHash,
+  songPayload,
+} from "./songSync";
 import { createFakeSupabase } from "./fakeSupabase";
 
 function memory(): Storage {
@@ -128,6 +134,40 @@ describe("Musik on two laptops", () => {
     expect(server.rows.get(current.id)?.deleted).toBe(true);
     await b.sync.run();
     expect(await titles(b.repo)).toEqual([]);
+  });
+  it("a song's own background (Latar lagu) follows on the other laptop", async () => {
+    const a = laptop(),
+      b = laptop();
+    await a.sync.signIn("tim@gereja.id", "rahasia");
+    await b.sync.signIn("tim@gereja.id", "rahasia");
+    const song = await add(a.repo, "Kasih Setia");
+    await a.sync.run();
+    await b.sync.run();
+    // A song without its own background keeps the hash older versions made,
+    // so updating SAGI does not send every song again.
+    const plain = { id: song.id, ...songPayload(song) };
+    expect("themeId" in songPayload(song)).toBe(false);
+    expect(await songHash({ ...song, themeId: null })).toBe(
+      await songHash(plain),
+    );
+
+    await a.repo.updateSong(
+      song.id,
+      { ...song, themeId: "theme:sunday" },
+      song.revision,
+    );
+    expect((await a.sync.run()).pushed).toBe(1);
+    expect((await b.sync.run()).pulled).toBe(1);
+    expect((await b.repo.load()).songs[0].themeId).toBe("theme:sunday");
+    expect(await b.sync.run()).toMatchObject({ pulled: 0, pushed: 0 });
+
+    // Back to the main background on B: A follows.
+    const onB = (await b.repo.load()).songs[0];
+    await b.repo.updateSong(onB.id, { ...onB, themeId: null }, onB.revision);
+    await b.sync.run();
+    await a.sync.run();
+    expect((await a.repo.load()).songs[0].themeId ?? null).toBeNull();
+    expect(await a.sync.run()).toMatchObject({ pulled: 0, pushed: 0 });
   });
   it("keeps both versions when the same song was edited on both laptops", async () => {
     const a = laptop(),

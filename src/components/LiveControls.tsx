@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, X } from "lucide-react";
-import { frameText } from "../presentation/models";
+import { frameText, type Deck } from "../presentation/models";
 import { themeFor } from "../presentation/appearance";
 import {
   BRIGHTNESS_MAX,
@@ -36,6 +36,8 @@ export function LiveControls({
   lyric,
   onLyric,
   onBrightness,
+  songPart,
+  onSaveText,
 }: {
   controller: PresentationController;
   state: PresentationState;
@@ -50,6 +52,16 @@ export function LiveControls({
    * the slide shown again with it once the slider rests.
    */
   onBrightness?: (themeId: string, dim: number) => void;
+  /**
+   * A song slide's part: its text in the song (all its slides), how many
+   * slides it fills, and whether it is the locked empty part 1 of a song.
+   */
+  songPart?: (
+    deck: Deck,
+    index: number,
+  ) => { text: string; slides: number; locked: boolean } | null;
+  /** Edit teks: save the part's new text into the song (throws if not). */
+  onSaveText?: (deck: Deck, index: number, text: string) => Promise<void>;
 }) {
   const region = useRef<HTMLElement>(null);
   usePresentationShortcuts(controller, editable);
@@ -121,18 +133,58 @@ export function LiveControls({
     clearTimeout(commit.current);
     commit.current = setTimeout(() => onLyric(patch), 250);
   };
-  // "Edit teks" for the slide on screen.
+  // "Edit teks" for the slide on screen. A song slide's text is saved in
+  // the song itself, so the change stays when the song is shown again.
+  const box = useRef<HTMLTextAreaElement>(null);
   const [editing, setEditing] = useState(false),
-    [text, setText] = useState("");
+    [text, setText] = useState(""),
+    [original, setOriginal] = useState(""),
+    [saving, setSaving] = useState(false),
+    [editError, setEditError] = useState(""),
+    // The slide being edited and its part, fixed while the window is open.
+    [target, setTarget] = useState<{
+      deck: Deck;
+      index: number;
+      slides: number;
+    } | null>(null);
   const textFrame =
     frame && frame.kind !== "media" && frame.kind !== "scripture";
+  const part =
+    shown && textFrame ? (songPart?.(shown.deck, shown.index) ?? null) : null;
   useEffect(() => {
     if (!textFrame) setEditing(false);
   }, [textFrame]);
   function openEditor() {
-    if (!shown) return;
-    setText(frameText(shown.deck, shown.index));
+    if (!shown || part?.locked) return;
+    const value = part ? part.text : frameText(shown.deck, shown.index);
+    setText(value);
+    setOriginal(value);
+    setEditError("");
+    setTarget(
+      part && onSaveText
+        ? { deck: shown.deck, index: shown.index, slides: part.slides }
+        : null,
+    );
     setEditing(true);
+  }
+  /** Save the song part's text; the window closes once it is saved. */
+  async function saveText(value: string) {
+    if (!target || !onSaveText || saving) return;
+    setSaving(true);
+    setEditError("");
+    try {
+      await onSaveText(target.deck, target.index, value);
+      setEditing(false);
+    } catch (e) {
+      setEditError(t(e instanceof Error ? e.message : String(e)));
+    } finally {
+      setSaving(false);
+    }
+  }
+  /** Closing keeps what was typed: a changed song text is saved first. */
+  function closeEditor() {
+    if (target && text !== original && text.trim()) void saveText(text);
+    else setEditing(false);
   }
   async function applyEdit(value: string) {
     try {
@@ -354,11 +406,15 @@ export function LiveControls({
                   ? t("Slide media tidak punya teks")
                   : frame.kind === "scripture"
                     ? t("Teks Scripture baca-saja")
-                    : staged
-                      ? t("Ubah teks slide ini sebelum Go Live")
-                      : t("Ubah teks slide yang sedang LIVE")
+                    : part?.locked
+                      ? t("Bagian Kosong tidak diisi")
+                      : part
+                        ? t("Ubah teks bagian ini; tersimpan di lagu")
+                        : staged
+                          ? t("Ubah teks slide ini sebelum Go Live")
+                          : t("Ubah teks slide yang sedang LIVE")
             }
-            disabled={!editable || !textFrame}
+            disabled={!editable || !textFrame || !!part?.locked}
             onClick={openEditor}
           >
             <Pencil size={13} /> {t("Edit teks")}
@@ -476,7 +532,7 @@ export function LiveControls({
         <div
           className="dialog-backdrop"
           onKeyDown={(e) => {
-            if (e.key === "Escape") setEditing(false);
+            if (e.key === "Escape") closeEditor();
           }}
         >
           <div
@@ -495,13 +551,14 @@ export function LiveControls({
               <button
                 className="pane-icon"
                 aria-label="Tutup edit teks"
-                onClick={() => setEditing(false)}
+                onClick={closeEditor}
               >
                 <X size={14} />
               </button>
             </div>
-            <fieldset className="slide-editor" disabled={!editable}>
+            <fieldset className="slide-editor" disabled={!editable || saving}>
               <textarea
+                ref={box}
                 autoFocus
                 aria-label="Teks slide LIVE"
                 maxLength={30000}
@@ -509,33 +566,73 @@ export function LiveControls({
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
-              <div className="edit-actions">
-                <span className="edit-spacer" />
-                <button
-                  className="button secondary"
-                  title={t("Kembalikan teks sumber")}
-                  onClick={() =>
-                    void applyEdit(shown.deck.pages[frame.page].text)
-                  }
-                >
-                  Reset
-                </button>
-                <button
-                  className="button primary"
-                  disabled={text === frameText(shown.deck, shown.index)}
-                  onClick={() => void applyEdit(text)}
-                >
-                  {staged ? t("Terapkan") : t("Terapkan ke Live")}
-                </button>
-              </div>
+              {target ? (
+                <div className="edit-actions">
+                  <span className="edit-spacer" />
+                  <button
+                    className="button secondary"
+                    title={t("Kembalikan teks seperti saat dibuka")}
+                    disabled={text === original}
+                    onClick={() => {
+                      // Back to the text box, so typing and Esc still work
+                      // once this button turns off.
+                      setText(original);
+                      box.current?.focus();
+                    }}
+                  >
+                    Reset
+                  </button>
+                  <button
+                    className="button primary"
+                    disabled={text === original || !text.trim()}
+                    onClick={() => void saveText(text)}
+                  >
+                    {saving ? t("Menyimpan…") : t("Simpan")}
+                  </button>
+                </div>
+              ) : (
+                <div className="edit-actions">
+                  <span className="edit-spacer" />
+                  <button
+                    className="button secondary"
+                    title={t("Kembalikan teks sumber")}
+                    onClick={() =>
+                      void applyEdit(shown.deck.pages[frame.page].text)
+                    }
+                  >
+                    Reset
+                  </button>
+                  <button
+                    className="button primary"
+                    disabled={text === frameText(shown.deck, shown.index)}
+                    onClick={() => void applyEdit(text)}
+                  >
+                    {staged ? t("Terapkan") : t("Terapkan ke Live")}
+                  </button>
+                </div>
+              )}
+              {editError && (
+                <p className="save-message live-error" role="alert">
+                  {editError}
+                </p>
+              )}
               <p className="field-help edit-note">
-                {staged
-                  ? t(
-                      "Belum tayang: tampil di proyektor setelah Go Live. Hanya slide ini; lagu di Musik tidak berubah.",
-                    )
-                  : t(
-                      "Langsung tampil di layar jemaat. Hanya slide ini; lagu di Musik tidak berubah.",
-                    )}
+                {target
+                  ? target.slides > 1
+                    ? t(
+                        "Tersimpan di lagu (Musik dan semua jadwal). Bagian ini mengisi {n} slide; teks di sini untuk seluruh bagian.",
+                        { n: target.slides },
+                      )
+                    : t(
+                        "Tersimpan di lagu (Musik dan semua jadwal), juga saat lagu dibuka lagi.",
+                      )
+                  : staged
+                    ? t(
+                        "Belum tayang: tampil di proyektor setelah Go Live. Hanya slide ini; lagu di Musik tidak berubah.",
+                      )
+                    : t(
+                        "Langsung tampil di layar jemaat. Hanya slide ini; lagu di Musik tidak berubah.",
+                      )}
               </p>
             </fieldset>
           </div>

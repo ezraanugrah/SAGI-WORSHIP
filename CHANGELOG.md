@@ -328,6 +328,34 @@ Tata letak mengikuti gambar referensi dengan warna gelap/oranye yang sama. Data,
 - Jendela proyektor yang belum tersambung setelah 4 detik menampilkan teks kecil "Layar proyektor SAGI · menunggu jendela utama SAGI…" (tidak pernah tampil selama LIVE).
 - Tes: E2E proyektor diam (pesan diagnosis dan teks tunggu di jendela proyektor) dan E2E pembaruan otomatis setelah Go Live yang tidak pernah tersambung.
 
+### Latar per lagu, Lirik bisa diseret, Edit teks tersimpan ke lagu, ekspor/impor lagu
+
+Fitur dari Worship-App. Sinkron antar laptop dan tombol naik/turun di Jadwal Ibadah tetap ada.
+
+- **Latar per lagu.** Tiap lagu bisa punya latar sendiri:
+  - **kotak latar** di kiri tiap lagu di Jadwal Ibadah: klik, lalu pilih *Otomatis* atau salah satu tema (hanya untuk Week itu);
+  - **seret kartu tema** dari tab **Themes** ke lagu di Jadwal Ibadah;
+  - **Latar lagu** di editor lagu: dipakai setiap kali lagu itu tampil.
+  - Urutan: latar dari kotak di Jadwal, lalu latar lagu, lalu latar utama. **Terapkan** di tab Themes tetap mengganti latar utama; lagu yang punya latar sendiri tetap memakai latarnya.
+  - Latar lagu ikut **sinkron** ke laptop lain, ikut **backup**, dan ikut **ekspor lagu**. Tema yang dihapus atau tidak ada di laptop itu kembali ke latar utama.
+- **Kolom Lirik bisa diseret.** Slide lagu di kolom Lirik diseret naik/turun (atau Alt+↑/↓) untuk mengubah urutan bagian. Urutan langsung tersimpan di lagu; slide yang sedang tampil tetap tampil, termasuk di proyektor saat LIVE.
+- **Edit teks tersimpan ke lagu.** Perbaikan lirik lewat **Edit teks** di bawah Live Output disimpan ke bagian lagu itu (semua slidenya), jadi tidak kembali seperti semula saat lagu dibuka lagi atau aplikasi dimuat ulang. **Simpan** menyimpan; menutup jendela juga menyimpan yang sudah diketik; **Reset** mengembalikan teks seperti saat dibuka. Slide ayat dan slide yang bukan dari lagu tetap seperti dulu (hanya slide itu).
+- **Bagian 1 kosong otomatis.** Lagu baru dimulai dengan bagian 1 kosong yang terkunci (slide kosong), dan lirik mulai di bagian 2. Bisa dikeluarkan dari urutan dengan tombol X di Urutan presentasi.
+- **Urutan presentasi di editor lagu diseret.** Tampilannya seperti kolom Lirik (nomor, nama bagian, liriknya). Bagian diseret ke posisinya atau dipindah dengan Alt+↑/↓; tombol naik/turun di editor diganti seret.
+- **Ekspor/impor semua lagu** (Pengaturan › **Cadangan lagu**). **Ekspor semua lagu** menyimpan semua lagu Musik ke satu file `lagu-sagi-TANGGAL.json`. Di laptop lain, **Impor lagu** hanya menambah lagu; lagu yang sudah ada dilewati dan tidak diubah.
+- **Penyimpanan permanen diminta otomatis** saat aplikasi dibuka, supaya browser tidak menghapus lagu untuk mengosongkan ruang.
+- **Dihapus atas permintaan:**
+  - tema bawaan **Sunset**, **Ocean**, dan **Purple** (tab Themes dan Pengaturan › Tema tampilan). Hanya **Default Black** yang tersisa. Data lama, backup, atau laptop lain yang masih memakai salah satunya tetap terbuka: latarnya tampil hitam polos;
+  - tab **Presentations**. PDF tidak bisa diimpor lagi dan tidak tampil di daftar mana pun; PDF yang sudah diimpor dan item PDF di Jadwal Ibadah tidak dihapus;
+  - tombol **Susun Otomatis** di Musik;
+  - bar **Siap tayang** di atas kolom (tetap dibacakan pembaca layar), teks "0 item · tarik dari Musik/Media · seret untuk urutkan", "Belum ada slide", dan teks petunjuk di kotak kosong Jadwal Ibadah dan Lirik (kotak kosong kini hanya ikon);
+  - edisi terjemahan (**AYT · 2024**, **KJV · 1769**) di baris referensi slide ayat: hanya "Kejadian 1:1" / "Genesis 1:1".
+- **Label versi** (mis. "v0.7.1 · 6 Des, 09.02") pindah dari bawah logo ke **Pengaturan › Versi SAGI**.
+- **Tata letak:**
+  - **Pengaturan** kini dua kolom dengan kartu setinggi isinya, tanpa ruang kosong. Contoh lirik pindah ke Tipografi lirik, dan kartu Tema tampilan dihapus;
+  - **Jadwal Ibadah | Lirik | Live Output**: kotak kosong sejajar dengan monitor, dan Live Output tidak lagi menyisakan pita kosong di bawah tombolnya, jadi monitornya lebih besar.
+- **Laptop lain:** cukup klik **Muat versi baru** saat banner muncul. Laptop yang belum diperbarui tetap bisa sinkron: lagu tanpa latar lagu tidak berubah sama sekali di server. Lagu yang punya latar lagu tetap terbaca di laptop lama, tetapi latarnya baru terlihat setelah laptop itu diperbarui.
+
 ## [0.7.1] — 10 November 2026
 
 Perbaikan stabilitas layar proyektor dan kontrol LIVE (P0) dari audit dual-display, untuk pemakaian lewat Chrome di laptop macOS/Windows dengan proyektor dalam mode **Extend Display**. Tidak ada fitur baru di luar cakupan ini.

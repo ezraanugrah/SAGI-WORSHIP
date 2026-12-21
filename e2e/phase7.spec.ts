@@ -1,12 +1,8 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
+import { dropBlankSlide } from "./songHelpers";
 import { previewPosition } from "./previewHelpers";
 import { dragToWeek, mediaCard, openWeek } from "./dragHelpers";
-import {
-  imageFile,
-  nodeBuffer,
-  videoFile,
-  syntheticPDF,
-} from "./mediaFixtures";
+import { imageFile, nodeBuffer, videoFile } from "./mediaFixtures";
 import { createTheme } from "./themeHelpers";
 const BufferNode = (globalThis as any).Buffer;
 async function settings(page: Page) {
@@ -19,8 +15,9 @@ async function song(page: Page, title = "Backup composition") {
   await page.getByRole("button", { name: "Tambah lagu", exact: true }).click();
   const e = page.getByRole("region", { name: "Editor lagu" });
   await e.getByLabel("Judul lagu", { exact: true }).fill(title);
+  await dropBlankSlide(e);
   await e
-    .getByLabel("Lirik bagian 1", { exact: true })
+    .getByLabel("Lirik bagian 2", { exact: true })
     .fill("Original backup verification lyric.\nExact second line.");
   await expect(e.getByRole("status")).toHaveText("Tersimpan lokal");
   await e.getByRole("button", { name: "Simpan sekarang", exact: true }).click();
@@ -133,21 +130,18 @@ test("offline portable backup restores mixed image, theme, song and settings int
     .getByRole("button", { name: "Pilih media backup.png", exact: true })
     .click();
   await dragToWeek(mediaCard(page, "backup.png"));
-  await page.getByRole("tab", { name: "Presentations", exact: true }).click();
-  await page.getByLabel("File presentasi", { exact: true }).setInputFiles({
-    name: "portable.pdf",
-    mimeType: "application/pdf",
-    buffer: syntheticPDF(),
-  });
+  // A second picture (the Presentations tab for PDFs is gone).
   await page
-    .getByRole("button", { name: "Pilih media portable.pdf", exact: true })
+    .getByLabel("File media", { exact: true })
+    .setInputFiles(await imageFile(page, "portable.png", "#3b82c4"));
+  await page
+    .getByRole("button", { name: "Pilih media portable.png", exact: true })
     .click();
-  await page.getByLabel("Halaman PDF", { exact: true }).fill("1-2");
-  await dragToWeek(mediaCard(page, "portable.pdf"));
+  await dragToWeek(mediaCard(page, "portable.png"));
   await page
     .getByRole("button", { name: "Preview media", exact: true })
     .click();
-  await expect(previewPosition(page)).toHaveText(/ of 2$/);
+  await expect(previewPosition(page)).toHaveText(/ of 1$/);
   // Themes are made through Impor media (backup.png is reused from Media).
   await createTheme(
     page,
@@ -198,15 +192,13 @@ test("offline portable backup restores mixed image, theme, song and settings int
   await expect(
     target.getByRole("button", { name: "Pilih media backup.png", exact: true }),
   ).toBeVisible();
-  await target.getByRole("tab", { name: "Presentations", exact: true }).click();
   await target
-    .getByRole("button", { name: "Pilih media portable.pdf", exact: true })
+    .getByRole("button", { name: "Pilih media portable.png", exact: true })
     .click();
-  await target.getByLabel("Halaman PDF", { exact: true }).fill("1-2");
   await target
     .getByRole("button", { name: "Preview media", exact: true })
     .click();
-  await expect(previewPosition(target)).toHaveText(/ of 2$/);
+  await expect(previewPosition(target)).toHaveText(/ of 1$/);
   await target.getByRole("tab", { name: /Themes/ }).click();
   await expect(
     target.getByRole("button", {

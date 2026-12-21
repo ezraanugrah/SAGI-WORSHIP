@@ -138,8 +138,11 @@ test("TB2 left and ESV right from the official APIs, with the church's keys, thr
     projector.locator('.slide-column[data-column="right"]'),
   ).toContainText(/³\s?ESV test verse 3\..*⁵\s?ESV test verse 5\./);
   const footer = projector.locator(".scripture-footer");
-  await expect(footer).toContainText("Kejadian 1:3–5 · TB2 · 2023");
-  await expect(footer).toContainText("Genesis 1:3–5 · ESV · 2016");
+  // Only the references: no edition (TB2 · 2023, ESV · 2016) on the slide.
+  await expect(footer).toContainText("Kejadian 1:3–5");
+  await expect(footer).toContainText("Genesis 1:3–5");
+  await expect(footer).not.toContainText("TB2");
+  await expect(footer).not.toContainText("2016");
   await expect(footer).not.toContainText("©");
 });
 
@@ -247,7 +250,10 @@ test("TB from Alkitab SABDA in the left column, without an API key", async ({
     live.locator('.slide-column[data-column="left"]').first(),
   ).toContainText(/³\s?TB uji ayat 3\..*⁵\s?TB uji ayat 5\./);
   await expect(live.locator(".scripture-footer").first()).toContainText(
-    "Kejadian 1:3–5 · TB · 1974",
+    "Kejadian 1:3–5",
+  );
+  await expect(live.locator(".scripture-footer").first()).not.toContainText(
+    "1974",
   );
   await expect(live.locator(".scripture-footer").first()).not.toContainText(
     "©",

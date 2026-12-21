@@ -72,8 +72,8 @@ export const EN: Record<string, string> = {
     "Some data needs checking. The original data is not deleted.",
   "Belum ada bagian berisi lirik.": "No part has lyrics yet.",
   "Belum ada checkpoint": "No checkpoint yet",
-  "Belum ada gambar atau video. Klik Impor media (JPG, PNG, WebP, MP4, WebM). PDF presentasi diimpor di tab Presentations.":
-    "No pictures or videos yet. Click Import media (JPG, PNG, WebP, MP4, WebM). PDF presentations go in the Presentations tab.",
+  "Belum ada gambar atau video. Klik Impor media (JPG, PNG, WebP, MP4, WebM).":
+    "No pictures or videos yet. Click Import media (JPG, PNG, WebP, MP4, WebM).",
   "Belum ada gambar. Klik “Impor media” untuk memilih gambar.":
     "No pictures yet. Click “Import media” to choose one.",
   "Belum ada gambar/video di Media": "No pictures/videos in Media yet",
@@ -509,6 +509,7 @@ export const EN: Record<string, string> = {
   "Permintaan penyimpanan tidak tersedia pada browser ini.":
     "Storage requests are not available in this browser.",
   "Persiapkan hati untuk menyembah.": "Prepare your heart to worship.",
+  "Contoh lirik": "Lyric sample",
   "Pesan alert": "Alert message",
   Pilih: "Pick",
   "Pilih bagian…": "Choose a part…",
@@ -673,8 +674,8 @@ export const EN: Record<string, string> = {
   "Tab ini hanya baca": "This tab is read-only",
   "Tab ini hanya baca; pasang dari tab edit.":
     "This tab is read-only; install from the editing tab.",
-  "Tab Media hanya untuk gambar dan video. PDF diimpor di tab Presentations.":
-    "The Media tab is for pictures and videos only. Import PDFs in the Presentations tab.",
+  "Tab Media hanya untuk gambar dan video.":
+    "The Media tab is for pictures and videos only.",
   "Tambah bagian": "Add part",
   "Tambah ke urutan": "Add to order",
   "Tambah lagu": "Add song",
@@ -822,6 +823,79 @@ export const EN: Record<string, string> = {
     "{n} theme made from the imported media.|{n} themes made from the imported media.",
   "© 2011–2024 YLSA · Creative Commons BY-NC-SA (non-komersial, sebutkan sumber)":
     "© 2011–2024 YLSA · Creative Commons BY-NC-SA (non-commercial, credit the source)",
+  "Bagian Kosong tidak diisi": "The Kosong part stays empty",
+  "Bisa juga: seret latar dari tab Themes ke lagu ini.":
+    "Or drag a theme from the Themes tab onto this song.",
+  "Browser belum menjamin penyimpanan permanen untuk situs ini. Ekspor lagu secara berkala supaya selalu ada salinannya.":
+    "The browser does not yet guarantee persistent storage for this site. Export the songs regularly so there is always a copy.",
+  "Buang perubahan Pratinjau yang belum diterapkan?":
+    "Discard Preview changes that were not applied?",
+  "Cadangan lagu": "Song backup",
+  "Dipakai setiap kali lagu ini tampil. Di Jadwal Ibadah, kotak latar tiap lagu bisa mengganti latar untuk Minggu itu saja.":
+    "Used every time this song is shown. In the Service Schedule, each song's theme box can change it for that Week only.",
+  "Ekspor gagal: {m}": "Export failed: {m}",
+  "Ekspor menyimpan semua lagu Musik ke satu file. Di laptop lain, buka Pengaturan lalu klik Impor lagu. Impor hanya menambah lagu; lagu yang sudah ada tidak diubah.":
+    "Export saves every song in Songs to one file. On another laptop, open Settings and click Import songs. Import only adds songs; songs already there are not changed.",
+  "Ekspor semua lagu": "Export all songs",
+  "Impor lagu": "Import songs",
+  "Impor selesai": "Import finished",
+  "Kembalikan teks seperti saat dibuka":
+    "Put back the text as it was when opened",
+  "Lagu ini baru berubah. Klik lagunya lagi.":
+    "This song just changed. Click the song again.",
+  "Lagu ini memakai latar otomatis.": "This song uses the automatic theme.",
+  "Latar item {n}: {name}": "Theme of item {n}: {name}",
+  "Latar lagu": "Song theme",
+  "Latar lagu ini": "Theme for this song",
+  "Latar lagu: {name}": "Song theme: {name}",
+  "Latar tidak tersedia": "Theme not available",
+  "Latar untuk {title}": "Theme for {title}",
+  "Latar utama": "Main theme",
+  "Latar utama ({name})": "Main theme ({name})",
+  "Latar utama diganti. Lagu ini tetap memakai latarnya sendiri; ganti lewat kotak latar di Jadwal Ibadah.":
+    "Main theme changed. This song keeps its own theme; change it with the theme box in the Service Schedule.",
+  "Latar utama: {name}": "Main theme: {name}",
+  "Latar {name} dipakai untuk lagu ini.": "Theme {name} is used for this song.",
+  "Latar {name} dipakai untuk {title}.": "Theme {name} is used for {title}.",
+  "Latar: {name} · klik untuk ganti": "Theme: {name} · click to change",
+  "Lepas latar di atas lagu": "Drop the theme on a song",
+  "Menghitung lagu…": "Counting songs…",
+  Otomatis: "Automatic",
+  "Seret bagian ke posisi yang diinginkan untuk mengubah urutan.":
+    "Drag a part to where you want it to change the order.",
+  "Seret ke lagu di Jadwal Ibadah": "Drag onto a song in the Service Schedule",
+  Simpan: "Save",
+  "Tema langsung tampil di Live Output dan tetap dipakai untuk lagu, ayat, atau item jadwal apa pun yang ditampilkan berikutnya, sampai tema lain dipilih. Lagu yang punya latar sendiri (kotak latar di Jadwal Ibadah atau Latar lagu di editor lagu) tetap memakai latarnya. Black / Clear Text tetap seperti semula.":
+    "The theme shows on Live Output at once and stays in use for any song, verse or schedule item shown next, until another theme is chosen. A song with a theme of its own (theme box in the Service Schedule or Song theme in the song editor) keeps it. Black / Clear Text stay as they were.",
+  "Tersimpan di lagu (Musik dan semua jadwal), juga saat lagu dibuka lagi.":
+    "Saved in the song (Songs and every schedule), also when the song is opened again.",
+  "Tersimpan di lagu (Musik dan semua jadwal). Bagian ini mengisi {n} slide; teks di sini untuk seluruh bagian.":
+    "Saved in the song (Songs and every schedule). This part fills {n} slides; the text here is for the whole part.",
+  "Ubah teks bagian ini; tersimpan di lagu":
+    "Change this part's text; saved in the song",
+  "tanpa latar": "no theme",
+  "{n} lagu di Musik, tersimpan di laptop ini.":
+    "{n} song in Songs, saved on this laptop.|{n} songs in Songs, saved on this laptop.",
+  "{n} lagu diekspor ke {name}. Simpan file ini di flashdisk atau Google Drive.":
+    "{n} song exported to {name}. Keep this file on a flash drive or Google Drive.|{n} songs exported to {name}. Keep this file on a flash drive or Google Drive.",
+  "{n} lagu ditambahkan ke Musik":
+    "{n} song added to Songs|{n} songs added to Songs",
+  "{n} rusak dan dilewati": "{n} damaged and skipped",
+  "{n} slide · klik untuk tampil · seret untuk ubah urutan":
+    "{n} slide · click to show · drag to reorder|{n} slides · click to show · drag to reorder",
+  "{n} sudah ada": "{n} already there",
+  "Lagu ini punya draft yang belum selesai. Buka Edit lagu untuk menyelesaikannya dulu.":
+    "This song has an unfinished draft. Open Edit song to finish it first.",
+  "Urutan lagu disimpan.": "Song order saved.",
+  "Teks lagu disimpan.": "Song text saved.",
+  "Ruang kerja hanya baca.": "The workspace is read-only.",
+  "Klik lagunya lagi, lalu coba sekali lagi.":
+    "Click the song again, then try once more.",
+  "File terlalu besar untuk ekspor lagu.":
+    "The file is too big for a song export.",
+  "File ini bukan ekspor lagu SAGI.": "This file is not a SAGI song export.",
+  "File ini dibuat oleh versi SAGI yang lebih baru. Perbarui aplikasi dulu.":
+    "This file was made by a newer SAGI version. Update the app first.",
 };
 /** Messages built at run time (statuses, counts): Indonesian pattern → English. */
 export const EN_PATTERNS: [RegExp, (...m: string[]) => string][] = [

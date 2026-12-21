@@ -63,6 +63,16 @@ export async function generateSlides(
           ),
         ),
       ),
+      bySong:
+        appearance.bySong &&
+        Object.fromEntries(
+          await Promise.all(
+            Object.entries(appearance.bySong).map(
+              async ([key, theme]) =>
+                [key, await lyricTheme(theme, style)] as const,
+            ),
+          ),
+        ),
     };
   let fallback = appearance?.defaultTheme;
   if (
@@ -71,9 +81,9 @@ export async function generateSlides(
     (appearance.settings.reference !== 1080 ||
       appearance.settings.scaling !== "fit")
   ) {
-    const base = (await builtins()).find(
-      (t) => t.id === `builtin:${style.theme}`,
-    )!;
+    // Default Black when the style names a removed built-in theme.
+    const all = await builtins(),
+      base = all.find((t) => t.id === `builtin:${style.theme}`) ?? all[0];
     fallback = await lyricTheme(
       {
         ...base,
@@ -146,6 +156,7 @@ export async function generateSlides(
     appearance &&
     (fallback ||
       Object.keys(appearance.byItem).length ||
+      Object.keys(appearance.bySong ?? {}).length ||
       (scriptureLook && items.some((item) => "scriptureKey" in item)) ||
       appearance.settings.reference !== 1080 ||
       appearance.settings.scaling !== "fit")
@@ -166,7 +177,9 @@ export async function generateSlides(
   for (const item of items) {
     if (cancelled()) throw new Error("Persiapan dibatalkan.");
     const theme =
-      (item.itemId ? appearance?.byItem[item.itemId] : undefined) ?? fallback;
+      (item.itemId ? appearance?.byItem[item.itemId] : undefined) ??
+      ("songId" in item ? appearance?.bySong?.[item.songId] : undefined) ??
+      fallback;
     const start = deck.frames.length;
     const effectiveSizes: number[] = [];
     if ("mediaKey" in item) {

@@ -2,6 +2,8 @@ import { expect, it } from "vitest";
 import { makePlan } from "../recovery/restorePlan";
 import { validateRows } from "./validation";
 import type { Snapshot } from "./models";
+import { defaultType } from "../themes/models";
+import { signature } from "../themes/builtins";
 
 function fixture() {
   const date = "2026-11-02T00:00:00.000Z";
@@ -287,4 +289,54 @@ it("aggregate regression: conflicting custom themes duplicate schedule assignmen
     "schedule",
   );
   await validateRows(combined(destination, both.rows));
+});
+it("a song's own background is checked in backups and dropped on restore when it did not come along", async () => {
+  const { source } = fixture();
+  const song = source.find((r) => r.store === "songs")!.value;
+  // Hitam is built in: always valid.
+  song.themeId = "builtin:black";
+  await expect(validateRows(source)).resolves.not.toThrow();
+  // A picture background must be in the same backup.
+  song.themeId = "theme:picture";
+  await expect(validateRows(source)).rejects.toThrow();
+  const spec = {
+    background: { kind: "solid", color: "#2244aa" },
+    type: structuredClone(defaultType),
+  };
+  source.push({
+    store: "themes",
+    value: {
+      id: "theme:picture",
+      format: 1,
+      revision: 1,
+      name: "Biru",
+      spec,
+      signature: await signature(spec as never),
+      createdAt: "2026-11-02T00:00:00.000Z",
+      updatedAt: "2026-11-02T00:00:00.000Z",
+    },
+  });
+  await expect(validateRows(source)).resolves.not.toThrow();
+  // This laptop deleted that background: the restore keeps it deleted, and
+  // the song keeps its lyrics and uses the main background.
+  const destination: Snapshot = [
+    {
+      store: "themes",
+      value: {
+        id: "deleted:theme:picture",
+        format: 1,
+        deletedAt: "2026-11-03T00:00:00.000Z",
+      },
+    },
+  ];
+  const plan = await makePlan(
+    source,
+    destination,
+    "existing",
+    "unused",
+    "unused",
+  );
+  const restored = plan.rows.find((r) => r.store === "songs")!.value;
+  expect(restored.themeId).toBeNull();
+  expect(plan.summary.some((line) => line.includes("Latar lagu"))).toBe(true);
 });

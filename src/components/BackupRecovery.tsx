@@ -1,5 +1,6 @@
 import { t } from "../i18n";
 import { useEffect, useRef, useState } from "react";
+import { ArchiveRestore } from "lucide-react";
 import { WriterGate } from "../data/writer";
 import { BackupRepository, type Stage } from "../data/backupRepository";
 import { RestoreRepository } from "../data/restoreRepository";
@@ -142,7 +143,10 @@ export function BackupRecovery({
   return (
     <section className="panel settings-panel">
       <div className="panel-title">
-        <span>Backup & Recovery</span>
+        <span>
+          <ArchiveRestore size={18} />
+          Backup & Recovery
+        </span>
       </div>
       <div className="settings-content backup-recovery">
         <p>

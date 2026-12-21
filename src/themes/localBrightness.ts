@@ -85,9 +85,16 @@ export async function withLocalAppearance(
   const byItem: AppearanceContext["byItem"] = {};
   for (const [key, theme] of Object.entries(appearance.byItem))
     byItem[key] = await withLocalBrightness(theme, local);
+  let bySong: AppearanceContext["bySong"];
+  if (appearance.bySong) {
+    bySong = {};
+    for (const [key, theme] of Object.entries(appearance.bySong))
+      bySong[key] = await withLocalBrightness(theme, local);
+  }
   return {
     ...appearance,
     byItem,
+    ...(bySong ? { bySong } : {}),
     defaultTheme:
       appearance.defaultTheme &&
       (await withLocalBrightness(appearance.defaultTheme, local)),

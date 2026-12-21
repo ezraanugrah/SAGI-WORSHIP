@@ -1,4 +1,5 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
+import { dropBlankSlide } from "./songHelpers";
 import { previewReady } from "./previewHelpers";
 import { APPLY_THEME, createTheme } from "./themeHelpers";
 
@@ -19,21 +20,22 @@ async function song(page: Page) {
   await page.getByRole("button", { name: "Tambah lagu", exact: true }).click();
   const editor = page.getByRole("region", { name: "Editor lagu" });
   await editor.getByLabel("Judul lagu", { exact: true }).fill(title);
-  await editor.getByLabel("Lirik bagian 1", { exact: true }).fill(first);
-  await editor
-    .getByRole("button", { name: "Tambah bagian", exact: true })
-    .click();
-  await editor
-    .getByLabel("Jenis bagian 2", { exact: true })
-    .selectOption("Chorus");
-  await editor.getByLabel("Lirik bagian 2", { exact: true }).fill(chorus);
+  await dropBlankSlide(editor);
+  await editor.getByLabel("Lirik bagian 2", { exact: true }).fill(first);
   await editor
     .getByRole("button", { name: "Tambah bagian", exact: true })
     .click();
   await editor
     .getByLabel("Jenis bagian 3", { exact: true })
+    .selectOption("Chorus");
+  await editor.getByLabel("Lirik bagian 3", { exact: true }).fill(chorus);
+  await editor
+    .getByRole("button", { name: "Tambah bagian", exact: true })
+    .click();
+  await editor
+    .getByLabel("Jenis bagian 4", { exact: true })
     .selectOption("Bridge");
-  await editor.getByLabel("Lirik bagian 3", { exact: true }).fill(bridge);
+  await editor.getByLabel("Lirik bagian 4", { exact: true }).fill(bridge);
   await expect(editor.getByRole("status")).toHaveText("Tersimpan lokal");
   await editor
     .getByRole("button", { name: "Simpan sekarang", exact: true })

@@ -28,25 +28,32 @@ import { PreviewWorkspace, slideSummary } from "./PreviewWorkspace";
 import type { MediaSelection } from "../media/models";
 import { LiveControls } from "./LiveControls";
 import {
+  matchingFrame,
   PresentationController,
   type PresentationState,
 } from "../presentation/controller";
 import type { Selection } from "../presentation/generateSlides";
-import type { Style } from "../presentation/models";
+import type { Deck, Style } from "../presentation/models";
 import { useState } from "react";
 import { Repository } from "../data/repository";
 import { useWorkspace } from "../hooks/useWorkspace";
-import { id, type Schedule, type Song } from "../domain/models";
+import {
+  id,
+  isBlankPart,
+  type Schedule,
+  type Song,
+  type SongInput,
+  type Workspace,
+} from "../domain/models";
 import type { Preferences } from "../db";
 import { SongsLibrary } from "./SongsLibrary";
 import { SongEditor } from "./SongEditor";
-import { AutoArrange } from "./AutoArrange";
 import { MediaSyncLine } from "./SyncPanel";
 import { SchedulePanel, type ScheduleSlide } from "./SchedulePanel";
 import { SlidesPanel } from "./SlidesPanel";
 import { weekName, weekSchedules } from "../domain/weeks";
 
-const tabs = ["Songs", "Scriptures", "Media", "Presentations", "Themes"];
+const tabs = ["Songs", "Scriptures", "Media", "Themes"];
 export function Phase2Dashboard({
   repo,
   editable,
@@ -115,9 +122,11 @@ export function Phase2Dashboard({
     onPreviewDirty?.(previewDirty);
   }, [previewDirty, onPreviewDirty]);
   useEffect(() => () => onPreviewDirty?.(false), [onPreviewDirty]);
+  // Not while busy: a part moved in Lirik is saved and its slides made
+  // again before the workspace reloads, so the Lirik list does not blink.
   useEffect(() => {
-    if (!loading) presentation.observeSources(data);
-  }, [data, loading, presentation, presentationState.preview?.deck.id]);
+    if (!loading && !busy) presentation.observeSources(data);
+  }, [data, loading, busy, presentation, presentationState.preview?.deck.id]);
   useEffect(
     () => presentation.observeThemes(themeServices.themes),
     [themeServices.themes, presentation, presentationState.preview?.deck.id],
@@ -166,10 +175,12 @@ export function Phase2Dashboard({
     selection: Selection,
     override: Request["override"],
     signal?: AbortSignal,
+    /** Workspace just saved, newer than this render's `data`. */
+    base: Workspace = data,
   ) {
     // Measure with the real lyric fonts, not a fallback (bounded wait).
     await lyricFontsReady();
-    let resolved = data;
+    let resolved = base;
     try {
       resolved = await scriptureServices.scriptureRepo.resolveWorkspace(
         data,
@@ -205,18 +216,20 @@ export function Phase2Dashboard({
   async function prepare(
     selection: Selection,
     override?: { id: string; scope: "item" | "all" },
+    options: { base?: Workspace; confirmed?: boolean } = {},
   ) {
     const request = ++preparationRequest.current;
     preparationAbort.current?.abort();
     const abort = new AbortController();
     preparationAbort.current = abort;
     if (
+      !options.confirmed &&
       (previewDirty ||
         (override && presentationState.preview?.deck.overrides.length)) &&
       !window.confirm(t("Buang perubahan Preview yang belum diterapkan?"))
     )
       return;
-    const input = await inputs(selection, override, abort.signal);
+    const input = await inputs(selection, override, abort.signal, options.base);
     if (
       !input ||
       request !== preparationRequest.current ||
@@ -391,8 +404,7 @@ export function Phase2Dashboard({
   const act = (operation: () => Promise<unknown>, message?: string) => {
     void run(operation, message).catch(() => {});
   };
-  const [arranging, setArranging] = useState(false);
-  const locked = busy || editor !== null || arranging || loading;
+  const locked = busy || editor !== null || loading;
   const creating = useRef(false);
   useEffect(() => {
     if (!fresh) return;
@@ -432,6 +444,13 @@ export function Phase2Dashboard({
       (shownDeck && !shownDeck.deck.schedule ? shownDeck : null);
   const openItemId =
     scheduleDeck?.deck.frames[scheduleDeck.index]?.itemId ?? null;
+  // The slide shown on the Live Output panel.
+  const shownIndex =
+    lyricDeck &&
+    (!presentationState.staged &&
+    presentationState.live?.deck.id === lyricDeck.deck.id
+      ? presentationState.live.index
+      : lyricDeck.index);
   const openSlides: ScheduleSlide[] = lyricDeck
     ? lyricDeck.deck.frames.flatMap((frame, index) =>
         !scheduleDeck || frame.itemId === openItemId
@@ -440,18 +459,280 @@ export function Phase2Dashboard({
                 index,
                 label: frame.label,
                 text: slideSummary(lyricDeck.deck, index),
-                // The slide shown on the Live Output panel.
-                current:
-                  index ===
-                  (!presentationState.staged &&
-                  presentationState.live?.deck.id === lyricDeck.deck.id
-                    ? presentationState.live.index
-                    : lyricDeck.index),
+                current: index === shownIndex,
+                ...(frame.kind === "scripture" || frame.kind === "media"
+                  ? {}
+                  : {
+                      part: {
+                        song: `${frame.itemId ?? ""}|${frame.songId}`,
+                        at: frame.occurrence,
+                      },
+                    }),
               },
             ]
           : [],
       )
     : [];
+  /** The song a slide of `deck` comes from, if it is still that version. */
+  function songOf(deck: Deck, index: number) {
+    const frame = deck.frames[index];
+    if (!frame || frame.kind === "scripture" || frame.kind === "media")
+      return null;
+    const song = data.songs.find((s) => s.id === frame.songId);
+    if (
+      !song ||
+      song.revision !== deck.sources.find((s) => s.id === song.id)?.revision
+    )
+      return null;
+    return { frame, song };
+  }
+  const draftNote =
+    "Lagu ini punya draft yang belum selesai. Buka Edit lagu untuk menyelesaikannya dulu.";
+  /**
+   * Save `input` into `song`, make the shown slides again from it and keep
+   * slide `keep` of `deck` shown (on the projector too, once LIVE). `place`
+   * maps a part's old place in the song's order to its new one. Resolves to
+   * a finder for slides in the new deck; throws when the song is not saved.
+   */
+  async function saveSongAndShow(
+    song: Song,
+    input: SongInput,
+    deck: Deck,
+    keep: number,
+    itemId: string | null,
+    place: (occurrence: number) => number,
+    message: string,
+  ) {
+    const kept = deck.frames[keep],
+      // Which slide of its part was showing (a long part has several).
+      page = deck.frames
+        .slice(0, keep)
+        .filter(
+          (f) =>
+            f.itemId === kept.itemId &&
+            f.songId === kept.songId &&
+            f.occurrence === kept.occurrence,
+        ).length,
+      onProjector =
+        !presentationState.staged &&
+        presentationState.live?.deck.id === deck.id,
+      source =
+        requests.current.get(deck.id) ??
+        (lastSelection.current ? { selection: lastSelection.current } : null);
+    if (!source) throw new Error("Klik lagunya lagi, lalu coba sekali lagi.");
+    setBusy(true);
+    try {
+      const saved = await repo.updateSong(song.id, input, song.revision);
+      setMutationError("");
+      setMessage(message);
+      const base = {
+          ...data,
+          songs: data.songs.map((s) => (s.id === saved.id ? saved : s)),
+        },
+        selection =
+          source.selection.kind === "schedule" && itemId
+            ? { ...source.selection, itemId }
+            : source.selection;
+      if (
+        !(await prepare(selection, source.override, { base, confirmed: true }))
+      )
+        return null;
+      const next = presentation.snapshot().preview;
+      if (!next) return null;
+      /** Slide `nth` of a part (its last one if the part got shorter). */
+      const slideOf = (at: string | null, occurrence: number, nth: number) => {
+        const slides = next.deck.frames.flatMap((f, i) =>
+          f.itemId === at && f.songId === song.id && f.occurrence === occurrence
+            ? [i]
+            : [],
+        );
+        return slides.length ? slides[Math.min(nth, slides.length - 1)] : -1;
+      };
+      const index =
+        kept.songId === song.id
+          ? slideOf(kept.itemId, place(kept.occurrence), page)
+          : matchingFrame({ deck, index: keep }, next.deck);
+      if (index >= 0) presentation.select(index);
+      if (onProjector) await followLive();
+      return slideOf;
+    } finally {
+      await reload();
+      setBusy(false);
+    }
+  }
+  /**
+   * Latar of one song in the Week (kotak latar in Jadwal Ibadah, or a
+   * background dropped from the Latar tab). Saved at once; if that item is
+   * in the deck on the panel, it is shown again on the same slide (and on
+   * the projector when the panel is there).
+   */
+  async function setItemTheme(
+    s: Schedule,
+    itemId: string,
+    themeId: string | null,
+  ) {
+    const name = themeId
+      ? themeServices.themes.find((th) => th.id === themeId)?.name
+      : null;
+    try {
+      await run(
+        () => themeServices.repo.assign(itemId, themeId, s.revision),
+        name
+          ? t("Latar {name} dipakai untuk lagu ini.", { name })
+          : t("Lagu ini memakai latar otomatis."),
+      );
+    } catch {
+      return;
+    }
+    const shown = presentation.snapshot().preview;
+    if (
+      !shown ||
+      previewDirty ||
+      shown.deck.overrides.length ||
+      !shown.deck.frames.some((f) => f.itemId === itemId)
+    )
+      return;
+    const source = requests.current.get(shown.deck.id);
+    if (!source) return;
+    const now = presentation.snapshot(),
+      onProjector = !now.staged && now.live?.deck.id === shown.deck.id,
+      // A background just applied to this item (Terapkan) gives way.
+      override =
+        source.override?.scope === "item" &&
+        source.selection.kind === "schedule" &&
+        source.selection.itemId === itemId
+          ? undefined
+          : source.override;
+    if (!(await prepare(source.selection, override, { confirmed: true })))
+      return;
+    const next = presentation.snapshot().preview;
+    if (!next) return;
+    const index = matchingFrame(shown, next.deck);
+    if (index >= 0) presentation.select(index);
+    if (onProjector) await followLive();
+  }
+  const songInput = (song: Song): SongInput => ({
+    title: song.title,
+    author: song.author,
+    category: song.category,
+    language: song.language,
+    sections: song.sections,
+    order: song.order,
+  });
+  /**
+   * Lirik column: slide `from` was dragged before/after slide `to` of the
+   * same song. Its part moves in the song's presentation order (saved in the
+   * song, as the song editor's Urutan presentasi would), the slides are made
+   * again and the slide that was showing stays shown (on the projector too,
+   * once LIVE). Returns the new place of the moved part's first slide.
+   */
+  async function moveSongPart(
+    from: number,
+    to: number,
+    after: boolean,
+  ): Promise<number | null> {
+    const shown = lyricDeck;
+    if (!shown || !editable || locked) return null;
+    const deck = shown.deck,
+      moving = songOf(deck, from),
+      target = songOf(deck, to);
+    if (
+      !moving ||
+      !target ||
+      moving.song.id !== target.song.id ||
+      moving.frame.itemId !== target.frame.itemId ||
+      moving.frame.occurrence === target.frame.occurrence
+    ) {
+      if (deck.frames[from] && !moving)
+        setMutationError(t("Lagu ini baru berubah. Klik lagunya lagi."));
+      return null;
+    }
+    const { song } = moving,
+      a = moving.frame,
+      b = target.frame;
+    if (data.drafts.some((d) => d.songId === song.id)) {
+      setMutationError(t(draftNote));
+      return null;
+    }
+    if (
+      (previewDirty || deck.overrides.length > 0) &&
+      !window.confirm(t("Buang perubahan Pratinjau yang belum diterapkan?"))
+    )
+      return null;
+    // New place of each part: old occurrence -> new occurrence.
+    const places = song.order.map((_, i) => i);
+    places.splice(a.occurrence, 1);
+    places.splice(
+      places.indexOf(b.occurrence) + (after ? 1 : 0),
+      0,
+      a.occurrence,
+    );
+    const place = (occurrence: number) => places.indexOf(occurrence);
+    try {
+      const slideOf = await saveSongAndShow(
+        song,
+        { ...songInput(song), order: places.map((i) => song.order[i]) },
+        deck,
+        shownIndex ?? shown.index,
+        a.itemId,
+        place,
+        "Urutan lagu disimpan.",
+      );
+      return slideOf ? slideOf(a.itemId, place(a.occurrence), 0) : null;
+    } catch (e) {
+      setMutationError(e instanceof Error ? e.message : String(e));
+      return null;
+    }
+  }
+  /**
+   * Edit teks under Live Output, for a song slide: the text of the part the
+   * slide belongs to (all its slides), and whether it is the locked empty
+   * part 1 of a new song.
+   */
+  function songPart(deck: Deck, index: number) {
+    const found = songOf(deck, index);
+    if (!found) return null;
+    const { frame, song } = found,
+      at = song.sections.findIndex(
+        (s) => s.id === song.order[frame.occurrence],
+      ),
+      section = song.sections[at];
+    if (!section) return null;
+    return {
+      text: section.text,
+      slides: deck.frames.filter(
+        (f) =>
+          f.itemId === frame.itemId &&
+          f.songId === song.id &&
+          f.occurrence === frame.occurrence,
+      ).length,
+      locked: isBlankPart(section, at),
+    };
+  }
+  /** Edit teks: save new text for that part into the song (throws if not). */
+  async function saveSlideText(deck: Deck, index: number, text: string) {
+    if (!editable) throw new Error("Ruang kerja hanya baca.");
+    const found = songOf(deck, index);
+    if (!found) throw new Error("Lagu ini baru berubah. Klik lagunya lagi.");
+    const { frame, song } = found;
+    if (data.drafts.some((d) => d.songId === song.id))
+      throw new Error(draftNote);
+    const sectionId = song.order[frame.occurrence];
+    await saveSongAndShow(
+      song,
+      {
+        ...songInput(song),
+        sections: song.sections.map((s) =>
+          s.id === sectionId ? { ...s, text } : s,
+        ),
+      },
+      deck,
+      index,
+      frame.itemId,
+      (occurrence) => occurrence,
+      "Teks lagu disimpan.",
+    );
+  }
   const lyricFrame = lyricDeck?.deck.frames[lyricDeck.index];
   const weeks = weekSchedules(data.schedules);
   /** Make Week n active, creating it the first time it is used. */
@@ -576,6 +857,13 @@ export function Phase2Dashboard({
                 "Urutan jadwal disimpan.",
               )
             }
+            themes={themeServices.themes.filter(
+              (th) => th.id !== SCRIPTURE_THEME_ID,
+            )}
+            defaultThemeId={themeServices.settings.defaultThemeId}
+            onSetTheme={(s, itemId, themeId) =>
+              void setItemTheme(s, itemId, themeId)
+            }
             onInspect={async (itemId) => {
               if (!data.activeId) return;
               const ready = await prepare({
@@ -593,6 +881,7 @@ export function Phase2Dashboard({
             title={lyricFrame?.title}
             kind={lyricFrame?.kind ?? (lyricFrame ? "song" : undefined)}
             slides={openSlides}
+            onMove={editable && !locked ? moveSongPart : undefined}
             onSlide={async (index) => {
               if (
                 previewDirty &&
@@ -617,6 +906,8 @@ export function Phase2Dashboard({
             }}
             onLyric={(patch) => void relive(patch)}
             onBrightness={saveBrightness}
+            songPart={songPart}
+            onSaveText={editable ? saveSlideText : undefined}
           />
         </div>
         <section className="library">
@@ -658,7 +949,6 @@ export function Phase2Dashboard({
                 editable={editable}
                 busy={locked}
                 onNew={() => open(id(), true)}
-                onArrange={() => setArranging(true)}
                 freshId={fresh}
                 freshQuery={freshQuery.current}
                 sync={sync}
@@ -731,18 +1021,6 @@ export function Phase2Dashboard({
                 onChanged={() => void reload()}
               />
             ) : tab === 3 ? (
-              <MediaLibrary
-                mode="presentations"
-                services={mediaServices}
-                syncLine={<MediaSyncLine sync={sync} />}
-                data={data}
-                editable={editable}
-                onPreview={(selection) =>
-                  void prepare({ kind: "media", selection })
-                }
-                onChanged={() => void reload()}
-              />
-            ) : tab === 4 ? (
               <ThemesLibrary
                 onImportMedia={async (file) => {
                   const asset = await mediaServices.importBackground(file);
@@ -788,31 +1066,44 @@ export function Phase2Dashboard({
                     );
                     return;
                   }
+                  // A song with a background of its own (kotak latar in
+                  // Jadwal Ibadah, or Latar lagu in the editor) keeps it; the
+                  // others take the new main background.
+                  const item =
+                      selection.kind === "schedule"
+                        ? data.items.find((i) => i.id === selection.itemId)
+                        : undefined,
+                    songId =
+                      selection.kind === "song"
+                        ? selection.songId
+                        : item?.type === "song"
+                          ? item.songId
+                          : undefined,
+                    own =
+                      (item?.type === "song" && !!item.themeId) ||
+                      !!data.songs.find((s) => s.id === songId)?.themeId;
                   // The item gets the theme on the Live Output panel; once
                   // LIVE, on the projector too.
-                  if (await prepare(selection, { id, scope: "item" }))
+                  if (
+                    await prepare(
+                      selection,
+                      own ? undefined : { id, scope: "item" },
+                    )
+                  ) {
+                    if (own)
+                      setMessage(
+                        t(
+                          "Latar utama diganti. Lagu ini tetap memakai latarnya sendiri; ganti lewat kotak latar di Jadwal Ibadah.",
+                        ),
+                      );
                     await followLive();
+                  }
                 }}
               />
             ) : null}
           </div>
         </section>
       </div>
-      {arranging && (
-        <AutoArrange
-          repo={repo}
-          editable={editable}
-          onClose={() => setArranging(false)}
-          onSaved={(songId, title) => {
-            setArranging(false);
-            freshQuery.current = query;
-            setMessage(
-              t("Lagu “{title}” tersimpan di Song Library.", { title }),
-            );
-            void reload().then(() => setFresh(songId));
-          }}
-        />
-      )}
       {editor && (
         <SongEditor
           key={editor}
@@ -821,6 +1112,10 @@ export function Phase2Dashboard({
           draft={data.drafts.find((d) => d.songId === editor)}
           repo={repo}
           editable={editable}
+          themes={themeServices.themes.filter(
+            (th) => th.id !== SCRIPTURE_THEME_ID,
+          )}
+          defaultThemeId={themeServices.settings.defaultThemeId}
           onSaved={() => void reload()}
           onClose={() => {
             const created = creating.current ? editor : null;

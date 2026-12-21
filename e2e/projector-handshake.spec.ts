@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { dropBlankSlide } from "./songHelpers";
 import { previewReady } from "./previewHelpers";
 
 // A projector window that never answers (seen on another laptop: "Menunggu
@@ -12,7 +13,8 @@ async function song(page: Page) {
   await page.getByRole("button", { name: "Tambah lagu", exact: true }).click();
   const editor = page.getByRole("region", { name: "Editor lagu" });
   await editor.getByLabel("Judul lagu", { exact: true }).fill(title);
-  await editor.getByLabel("Lirik bagian 1", { exact: true }).fill(verse);
+  await dropBlankSlide(editor);
+  await editor.getByLabel("Lirik bagian 2", { exact: true }).fill(verse);
   await expect(editor.getByRole("status")).toHaveText("Tersimpan lokal");
   await editor
     .getByRole("button", { name: "Simpan sekarang", exact: true })

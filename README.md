@@ -57,13 +57,13 @@ Playwright menjalankan preview **production build** pada `127.0.0.1:4174` dan me
 
 Suite mencakup CRUD, urutan lagu/jadwal, reload, draft/retry, transaksi gagal, data rusak, tab hanya baca, kehilangan lock, kompatibilitas Phase 1, dan offline. Screenshot responsif serta jejak kegagalan berada di `test-results/`; laporan HTML di `playwright-report/` (`npm run test:e2e:report`).
 
-## Susun Otomatis (Musik)
+## Latar per lagu, Lirik, dan cadangan lagu
 
-Di tab **Songs**, tombol **✨ Susun Otomatis** di samping **Tambah lagu**: isi judul, penyanyi/pencipta, dan tempel lirik lengkap, lalu klik **Susun Otomatis**. Tanpa AI dan tanpa internet; lirik tidak dikirim ke mana pun dan kata-katanya tidak diubah.
-
-- Label di lirik dikenali: `Verse 1`, `[Verse 1]`, `V1`, `Bait 2`, `Pre-Chorus`, `Pre-Reff`, `Chorus`, `Reff`/`Reff:`, `Refrain`, `Post-Chorus`, `Bridge`, `Intro`, `Instrumental`/`Interlude`, `Outro`/`Ending`/`Coda`, juga `Chorus 2x`. Label yang diulang tanpa lirik (atau dengan lirik sama) mengulang bagian itu di urutan; bagiannya disimpan sekali.
-- Tanpa label: bait dipisah baris kosong; bait yang muncul lagi dianggap Chorus, sisanya Verse 1, 2, …; semua tebakan bertanda **Perlu dicek**. Intro, Bridge, atau Instrumental tidak pernah dikarang.
-- Hasil bisa dikoreksi (label, lirik, hapus bagian, urutan naik/turun/hapus/tambah) dan baru tersimpan setelah **Simpan ke Song Library**. Lagu tersimpan seperti lagu biasa (editor, slide, tema, jadwal, sinkron, backup); tidak ada format data baru. Kode: `src/songs/autoArrange.ts`, `src/components/AutoArrange.tsx`.
+- **Latar per lagu:** kotak latar di kiri tiap lagu di Jadwal Ibadah (hanya Week itu), seret kartu dari tab **Themes** ke lagu, atau **Latar lagu** di editor lagu (selalu). Latar lagu ikut sinkron, backup, dan ekspor lagu.
+- **Kolom Lirik:** seret slide lagu naik/turun (atau Alt+↑/↓) untuk mengubah urutan bagian; tersimpan di lagu. **Edit teks** pada slide lagu menyimpan teksnya ke lagu.
+- **Lagu baru** dimulai dengan bagian 1 kosong yang terkunci (slide kosong); **Urutan presentasi** di editor diseret.
+- **Pengaturan › Cadangan lagu:** ekspor semua lagu ke satu file dan impor di laptop lain (hanya menambah). Saat aplikasi dibuka, browser diminta menyimpan data secara permanen.
+- **Dihapus:** tema bawaan Sunset, Ocean, dan Purple (hanya **Default Black**; data lama yang memakainya tampil hitam polos), tab **Presentations** (PDF tidak bisa diimpor lagi; PDF lama dan item PDF di jadwal tidak dihapus), **Susun Otomatis**, bar **Siap tayang**, teks petunjuk di kotak kosong Jadwal Ibadah/Lirik, dan edisi terjemahan (AYT · 2024, KJV · 1769) di slide ayat. Label versi pindah dari bawah logo ke **Pengaturan › Versi SAGI**. Pengaturan kini dua kolom dengan kartu setinggi isinya.
 
 ## Sinkron lagu antar laptop
 
@@ -85,7 +85,7 @@ Tidak ada migrasi schema: IndexedDB tetap v1. Seluruh pemeriksaan produksi/offli
 
 Tab **Scriptures** berisi **Alkitab / Bible** dua bahasa: **Alkitab Yang Terbuka (AYT)** di kiri dan **King James Version (KJV)** di kanan, Kejadian sampai Wahyu. Klik **Pasang Alkitab** sekali (centang persetujuan pemakaian non-komersial), lalu pilih **Kitab**, **Pasal**, **Ayat** dari–sampai (atau ketik `Kej 1:3-10` / `John 3:16`). Daftar ayat tampil berdampingan; **Preview** dan LIVE menampilkan dua kolom dengan referensi dan atribusi kedua edisi. **Tambahkan ke jadwal** memasukkan ayat ke Week aktif (atau Week 1). TB Edisi Kedua (© LAI) dan ESV (© Crossway) tidak dibundel karena lisensinya melarang menyebarkan Alkitab lengkap, tetapi bisa dipakai lewat panel **Sumber online** dengan API key gereja (Bible API LAI dan ESV API). Key hanya disimpan di browser perangkat itu, hanya ayat yang dipilih yang diambil (maks. 500 ayat per versi), dan tanpa internet ayat yang belum tersimpan memakai AYT/KJV. Format dataset dan checksum: [docs/SCRIPTURE-DATASET.md](docs/SCRIPTURE-DATASET.md).
 
-Pilih terjemahan, kitab, pasal, lalu centang ayat; gunakan referensi seperti `John 3:16-18,20` berdasarkan nama/alias dataset, atau pencarian teks literal offline. Pilihan dapat ditambahkan ke jadwal bersama lagu, diurutkan, diduplikasi bersama jadwal, atau disiapkan untuk Preview. Teks ayat tidak dapat diedit dalam Preview. Slide menampilkan referensi dan edisi terjemahan (mis. "Amsal 3:3–6 · AYT · 2024") pada setiap kelanjutan; baris lisensi tidak ditampilkan di slide, tetapi tetap tersimpan di data materi dan backup. Ayat yang dipilih (mis. Amsal 3:3–6) tampil utuh dalam **satu slide**: Indonesia di kiri, English di kanan, huruf mengecil otomatis sampai muat (minimal 24 px pada layar 1080p); hanya pilihan yang terlalu panjang dibagi rata ke beberapa slide. Latar ayat diatur sendiri di **Scriptures › Latar ayat** (gambar/video atau hitam polos) dan tidak ikut tema di Themes.
+Pilih terjemahan, kitab, pasal, lalu centang ayat; gunakan referensi seperti `John 3:16-18,20` berdasarkan nama/alias dataset, atau pencarian teks literal offline. Pilihan dapat ditambahkan ke jadwal bersama lagu, diurutkan, diduplikasi bersama jadwal, atau disiapkan untuk Preview. Teks ayat tidak dapat diedit dalam Preview. Slide hanya menampilkan referensi (mis. "Amsal 3:3–6") pada setiap kelanjutan, tanpa edisi terjemahan; baris lisensi tidak ditampilkan di slide, tetapi tetap tersimpan di data materi dan backup. Ayat yang dipilih (mis. Amsal 3:3–6) tampil utuh dalam **satu slide**: Indonesia di kiri, English di kanan, huruf mengecil otomatis sampai muat (minimal 24 px pada layar 1080p); hanya pilihan yang terlalu panjang dibagi rata ke beberapa slide. Latar ayat diatur sendiri di **Scriptures › Latar ayat** (gambar/video atau hitam polos) dan tidak ikut tema di Themes.
 
 Go Live tetap eksplisit. Impor/penghapusan dataset tidak mengubah LIVE atau checkpoint yang telah dibekukan. Penghapusan dataset juga menghapus item jadwal terkait setelah konfirmasi; snapshot lama tetap menyimpan kutipan dan metadata izin. Edisi berbeda diimpor berdampingan, tanpa penggantian otomatis. Simpan file sumber berizin karena checkpoint bukan backup dataset.
 
@@ -93,7 +93,7 @@ Skema IndexedDB tetap v1. Checkpoint baru dan protokol proyektor menggunakan ver
 
 ## Phase 5 — Media Library
 
-Tab **Media** mengimpor JPG/PNG/WebP, MP4/WebM yang dapat didekode browser, serta PDF. File disimpan offline sebagai Blob IndexedDB; metadata, thumbnail, checksum, jadwal, dan pin presentasi memiliki transaksi tervalidasi. Skema database tetap v1. Tidak ada unggahan atau layanan konversi eksternal.
+Tab **Media** mengimpor JPG/PNG/WebP dan MP4/WebM yang dapat didekode browser (impor PDF lewat tab Presentations sudah dihapus). File disimpan offline sebagai Blob IndexedDB; metadata, thumbnail, checksum, jadwal, dan pin presentasi memiliki transaksi tervalidasi. Skema database tetap v1. Tidak ada unggahan atau layanan konversi eksternal.
 
 **Folder pantauan:** di sidebar Media, klik **Pilih folder** (mis. Downloads) sekali. Selama aplikasi terbuka (tab apa pun), folder diperiksa tiap 5 detik; file media baru muncul di atas grid dengan tanda **Baru** dan tombol **Impor** / **Impor semua**, dan tab Media menampilkan jumlahnya. Centang **Impor otomatis file baru** agar unduhan yang sudah selesai langsung masuk Media. Butuh Chrome/Edge di laptop; aplikasi hanya membaca folder itu, dan pilihan folder tidak ikut backup.
 

@@ -333,6 +333,8 @@ export async function makePlan(
       if (v.sectionIds)
         v.sectionIds = v.sectionIds.map((id: string) => map.get(id) ?? id);
     }
+    if (row.store === "songs" && v.themeId)
+      v.themeId = map.get(v.themeId) ?? v.themeId;
     if (row.store === "song_sections") v.songId = map.get(v.songId) ?? v.songId;
     if (row.store === "schedules")
       v.itemIds = v.itemIds.map((id: string) => map.get(id) ?? id);
@@ -377,6 +379,22 @@ export async function makePlan(
     ...destination.filter((d) => !writes.some((w) => key(d) === key(w))),
     ...writes,
   ];
+  // A song whose own background did not come along (skipped theme) keeps
+  // its lyrics and uses the main background.
+  for (const row of writes)
+    if (
+      row.store === "songs" &&
+      row.value.themeId &&
+      !row.value.themeId.startsWith("builtin:") &&
+      !combined.some(
+        (r) => r.store === "themes" && r.value.id === row.value.themeId,
+      )
+    ) {
+      row.value.themeId = null;
+      summary.push(
+        `Latar lagu ${row.value.id} tidak tersedia; pakai latar utama`,
+      );
+    }
   await validateRows(combined);
   // All retained payloads are intentionally included; no automatic reclamation during restore.
   summary.unshift(

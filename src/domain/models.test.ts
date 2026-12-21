@@ -6,6 +6,9 @@ import {
   validDraft,
   withSectionLabels,
   nextSectionChoice,
+  newSongInput,
+  isBlankPart,
+  BLANK_PART,
   sectionChoices,
   sectionTypes,
   now,
@@ -133,5 +136,25 @@ describe("song validation and ordering", () => {
     expect(source).toEqual(["a", "b", "c"]);
     expect(move(source, -1, 2)).toBe(source);
     expect(move(source, 0, 3)).toBe(source);
+  });
+});
+
+describe("a new song in the editor", () => {
+  it("starts with an empty, locked part 1 (a blank slide) and lyrics from part 2", () => {
+    const song = newSongInput("song-1");
+    expect(song.sections.map((s) => s.label)).toEqual([BLANK_PART, "Verse 1"]);
+    expect(song.sections.map((s) => s.text)).toEqual(["", ""]);
+    expect(song.order).toEqual(song.sections.map((s) => s.id));
+    expect(isBlankPart(song.sections[0], 0)).toBe(true);
+    expect(isBlankPart(song.sections[1], 1)).toBe(false);
+    // Only part 1 is locked, and only while it is empty.
+    expect(isBlankPart(song.sections[0], 1)).toBe(false);
+    expect(isBlankPart({ ...song.sections[0], text: "Lirik" }, 0)).toBe(false);
+    // The next part added is Verse 2.
+    expect(nextSectionChoice(song.sections).label).toBe("Verse 2");
+    // Saved with lyrics in part 2 only, it is a valid song.
+    song.title = "Lagu baru";
+    song.sections[1].text = "Baris pertama";
+    expect(validSongInput(song, "song-1")).toBe(true);
   });
 });

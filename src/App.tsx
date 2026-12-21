@@ -1,6 +1,7 @@
 import { t, useLang } from "./i18n";
 import { LanguageToggle } from "./components/LanguageToggle";
 import { BackupRecovery } from "./components/BackupRecovery";
+import { SongTransfer } from "./components/SongTransfer";
 import {
   DEFAULT_OUTLINE_PX,
   LYRIC_COLOR,
@@ -36,7 +37,6 @@ import { LiveToolbar } from "./components/LiveToolbar";
 import { Phase2Dashboard } from "./components/Phase2Dashboard";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Palette,
   Monitor,
   Keyboard,
   HardDrive,
@@ -48,12 +48,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { defaults, loadPreferences, type Preferences } from "./db";
-const themes = [
-  { id: "black", name: "Default Black" },
-  { id: "sunset", name: "Sunset" },
-  { id: "ocean", name: "Ocean" },
-  { id: "purple", name: "Purple" },
-];
 function route() {
   return location.hash === "#/settings" ? "settings" : "dashboard";
 }
@@ -108,6 +102,20 @@ export default function App() {
       busy: boolean;
       message: string;
     }>({ busy: false, message: "" });
+  // Songs and everything else live in this browser: ask once per start that
+  // the browser never clears them to free space. Chrome decides silently;
+  // nothing is shown either way.
+  useEffect(() => {
+    if (!editable) return;
+    void (async () => {
+      try {
+        if (await navigator.storage?.persisted?.()) return;
+        await navigator.storage?.persist?.();
+      } catch {
+        // Not offered by this browser; Ekspor lagu keeps a copy instead.
+      }
+    })();
+  }, [editable]);
   // Ask the server which SAGI is newest (every few minutes and when the
   // window comes back): a laptop whose offline copy did not notice a new
   // version still gets the update banner.
@@ -321,13 +329,6 @@ export default function App() {
         <a href="#/" className="brand" aria-label="SAGI Worship Dashboard">
           <span className="brand-word">
             Sagi<b>Worship</b>
-          </span>
-          <span
-            className="version"
-            data-testid="build-label"
-            title={`${t("Versi SAGI")} · ${SAGI_BUILD}`}
-          >
-            v0.7.1 · {buildLabel()}
           </span>
         </a>
         <nav className="menu" aria-label="Navigasi utama">
@@ -545,309 +546,307 @@ export default function App() {
             />
           ) : (
             <div className="settings-grid">
-              <section
-                className="panel settings-panel"
-                aria-label={t("Versi SAGI")}
-              >
-                <PanelTitle icon={<RotateCcw size={18} />}>
-                  {t("Versi SAGI")}
-                </PanelTitle>
-                <p>
-                  {t("Versi di laptop ini")}: <strong>{buildLabel()}</strong>{" "}
-                  <small>({SAGI_BUILD})</small>
-                </p>
-                <p className="field-help">
-                  {t(
-                    "Bandingkan dengan laptop lain: bila berbeda, klik Periksa pembaruan di laptop yang lebih lama.",
-                  )}
-                </p>
-                <button
-                  className="button secondary"
-                  disabled={versionCheck.busy}
-                  onClick={() => void checkVersion()}
+              {/* Two columns, each card as tall as its content. Left: version,
+                  lyrics and output; right: songs, backup, data, screen and
+                  shortcuts. */}
+              <div className="settings-col">
+                <section
+                  className="panel settings-panel"
+                  aria-label={t("Versi SAGI")}
                 >
-                  {versionCheck.busy ? t("Memeriksa…") : t("Periksa pembaruan")}
-                </button>
-                {versionCheck.message && (
-                  <p role="status" data-testid="version-status">
-                    {versionCheck.message}
-                  </p>
-                )}
-              </section>
-              <AdvancedSettings
-                services={themeServices}
-                controller={presentation}
-                editable={editable && loaded}
-                onCalibration={() => {
-                  presentation.calibration(themeServices.settings);
-                  setPage("dashboard");
-                  location.hash = "#/";
-                }}
-              />
-              <section className="panel settings-panel">
-                <PanelTitle icon={<Type size={18} />}>
-                  {t("Tipografi lirik")}
-                </PanelTitle>
-                <fieldset disabled={!loaded || !editable}>
-                  <label>
-                    Font
-                    <select
-                      aria-label="Font"
-                      value={lyricFont(prefs.font)}
-                      onChange={(e) => change("font", e.target.value)}
+                  <PanelTitle icon={<RotateCcw size={18} />}>
+                    {t("Versi SAGI")}
+                  </PanelTitle>
+                  <div className="settings-content">
+                    <p>
+                      {t("Versi di laptop ini")}:{" "}
+                      <strong data-testid="build-label">
+                        v0.7.1 · {buildLabel()}
+                      </strong>{" "}
+                      <small>({SAGI_BUILD})</small>
+                    </p>
+                    <p className="field-help">
+                      {t(
+                        "Bandingkan dengan laptop lain: bila berbeda, klik Periksa pembaruan di laptop yang lebih lama.",
+                      )}
+                    </p>
+                    <button
+                      className="button secondary"
+                      disabled={versionCheck.busy}
+                      onClick={() => void checkVersion()}
                     >
-                      {LYRIC_FONTS.map((f) => (
-                        <option key={f} style={{ fontFamily: fontStack(f) }}>
-                          {f}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    {t("Ukuran teks")}{" "}
-                    <output>{percentOf(prefs.fontSize, LYRIC_MAX_PX)}%</output>
-                    <input
-                      type="range"
-                      aria-label="Ukuran teks"
-                      min="1"
-                      max="100"
-                      value={percentOf(prefs.fontSize, LYRIC_MAX_PX)}
-                      onChange={(e) =>
-                        change("fontSize", fontPx(Number(e.target.value)))
-                      }
-                    />
-                  </label>
-                  <label>
-                    Outline{" "}
-                    <output>
-                      {percentOf(
-                        prefs.outline ?? DEFAULT_OUTLINE_PX,
-                        OUTLINE_MAX_PX,
-                      )}
-                      %
-                    </output>
-                    <input
-                      type="range"
-                      aria-label="Outline"
-                      min="1"
-                      max="100"
-                      value={percentOf(
-                        prefs.outline ?? DEFAULT_OUTLINE_PX,
-                        OUTLINE_MAX_PX,
-                      )}
-                      onChange={(e) =>
-                        change("outline", outlinePx(Number(e.target.value)))
-                      }
-                    />
-                  </label>
-                  <label>
-                    Safe margin <output>{prefs.safeMargin}%</output>
-                    <input
-                      type="range"
-                      aria-label="Safe margin"
-                      min="0"
-                      max="20"
-                      value={prefs.safeMargin}
-                      onChange={(e) =>
-                        change("safeMargin", Number(e.target.value))
-                      }
-                    />
-                  </label>
-                  <p className="field-help">
-                    {t(
-                      "Lirik selalu Extra Bold, putih, dengan outline hitam. Font, ukuran, dan outline berlaku untuk semua slide, dengan atau tanpa tema; tema hanya mengatur latar. Ukuran dan outline juga bisa diubah langsung di bawah Live Output.",
+                      {versionCheck.busy
+                        ? t("Memeriksa…")
+                        : t("Periksa pembaruan")}
+                    </button>
+                    {versionCheck.message && (
+                      <p role="status" data-testid="version-status">
+                        {versionCheck.message}
+                      </p>
                     )}
-                  </p>
-                </fieldset>
-              </section>
-              <section className="panel settings-panel">
-                <PanelTitle icon={<Palette size={18} />}>
-                  {t("Tema tampilan")}
-                </PanelTitle>
-                <fieldset disabled={!loaded || !editable}>
-                  <div className="theme-grid">
-                    {themes.map((t) => (
-                      <button
-                        key={t.id}
-                        className={`theme-choice ${prefs.theme === t.id ? "chosen" : ""}`}
-                        aria-pressed={prefs.theme === t.id}
-                        onClick={() => change("theme", t.id)}
+                  </div>
+                </section>
+                <section className="panel settings-panel">
+                  <PanelTitle icon={<Type size={18} />}>
+                    {t("Tipografi lirik")}
+                  </PanelTitle>
+                  <fieldset disabled={!loaded || !editable}>
+                    <label>
+                      Font
+                      <select
+                        aria-label="Font"
+                        value={lyricFont(prefs.font)}
+                        onChange={(e) => change("font", e.target.value)}
                       >
-                        <span className={`swatch theme-${t.id}`}>
-                          {prefs.theme === t.id && <Check size={20} />}
-                        </span>
-                        {t.name}
-                      </button>
-                    ))}
-                  </div>
-                  <div
-                    className={`type-sample theme-${prefs.theme}`}
-                    style={{
-                      fontFamily: fontStack(prefs.font),
-                      padding: `${prefs.safeMargin}%`,
-                      fontSize: `${prefs.fontSize / 3}px`,
-                      fontWeight: LYRIC_WEIGHT,
-                      color: LYRIC_COLOR,
-                      WebkitTextStroke: `${(prefs.outline ?? DEFAULT_OUTLINE_PX) / 3}px ${OUTLINE_COLOR}`,
-                      paintOrder: "stroke fill",
-                    }}
-                  >
-                    {t("Persiapkan hati untuk menyembah.")}
-                  </div>
-                </fieldset>
-              </section>
-              <section className="panel settings-panel">
-                <PanelTitle icon={<Volume2 size={18} />}>
-                  {t("Preferensi video & audio")}
-                </PanelTitle>
-                <fieldset disabled={!loaded || !editable}>
-                  {(
-                    [
-                      { key: "loopLive", title: "Loop video LIVE" },
-                      { key: "loopPreview", title: "Loop video Preview" },
-                    ] as const
-                  ).map((x) => (
-                    <label className="toggle-row" key={x.key}>
-                      {t(x.title)}
+                        {LYRIC_FONTS.map((f) => (
+                          <option key={f} style={{ fontFamily: fontStack(f) }}>
+                            {f}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t("Ukuran teks")}{" "}
+                      <output>
+                        {percentOf(prefs.fontSize, LYRIC_MAX_PX)}%
+                      </output>
                       <input
-                        type="checkbox"
-                        checked={prefs[x.key]}
-                        onChange={(e) => change(x.key, e.target.checked)}
+                        type="range"
+                        aria-label="Ukuran teks"
+                        min="1"
+                        max="100"
+                        value={percentOf(prefs.fontSize, LYRIC_MAX_PX)}
+                        onChange={(e) =>
+                          change("fontSize", fontPx(Number(e.target.value)))
+                        }
                       />
                     </label>
-                  ))}
-                  <label>
-                    Volume default <output>{prefs.volume}%</output>
-                    <input
-                      type="range"
-                      aria-label="Volume default"
-                      min="0"
-                      max="200"
-                      step="5"
-                      value={prefs.volume}
-                      onChange={(e) => change("volume", Number(e.target.value))}
-                    />
-                  </label>
-                  <p className="field-help">
-                    {t(
-                      "Video dari tab Media selalu mulai bersuara (Mute LIVE bisa mematikannya); latar video tema selalu tanpa suara. Default untuk persiapan video berikutnya. LIVE yang sedang berjalan tetap menggunakan snapshot. Di atas 100% = penguat volume di proyektor (maks. 200%); suara bisa pecah jika video sudah keras.",
-                    )}
-                  </p>
-                </fieldset>
-              </section>
-              <BackupRecovery
-                gate={gate}
-                presentation={presentation}
-                editable={editable}
-              />
-              <section className="panel settings-panel">
-                <PanelTitle icon={<HardDrive size={18} />}>
-                  {t("Data & penyimpanan")}
-                </PanelTitle>
-                <div className="settings-content">
-                  <div className="storage-meter">
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                  <p>{t(usage)}</p>
-                  <p className="field-help">
-                    {t(
-                      "IndexedDB · Skema v1 · Data disimpan pada browser dan origin ini.",
-                    )}
-                  </p>
-                  <button className="button secondary" onClick={persistent}>
-                    <ShieldCheck size={16} />
-                    {t("Minta penyimpanan persisten")}
-                  </button>
-                  <div className="settings-rule" />
-                  <p className="field-help">
-                    {t(
-                      "Gunakan panel Backup & Recovery untuk salinan eksternal dan pemulihan.",
-                    )}
-                  </p>
-                  <button
-                    className="text-button reset"
-                    disabled={!loaded || !editable}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          t(
-                            "Kembalikan semua preferensi ke nilai default? Materi tidak dihapus.",
-                          ),
-                        )
-                      ) {
-                        setPrefs({ ...defaults });
-                        pending.current = pending.current
-                          .then(() => repo.savePreferences({ ...defaults }))
-                          .then(() => setSaved("Tersimpan lokal"))
-                          .catch((e) => setError(e.message));
-                      }
-                    }}
-                  >
-                    <RotateCcw size={14} />
-                    {t("Reset preferensi")}
-                  </button>
-                </div>
-              </section>
-              <section className="panel settings-panel">
-                <PanelTitle icon={<Monitor size={18} />}>
-                  Display output
-                </PanelTitle>
-                <div className="settings-content">
-                  <div className="spec-row">
-                    <span>Active LIVE reference</span>
-                    <strong>
-                      {presentationState.live?.deck.render
-                        ? `${presentationState.live.deck.render.canvas.width} × ${presentationState.live.deck.render.canvas.height} · 16:9`
-                        : "1920 × 1080 · legacy"}
-                    </strong>
-                  </div>
-                  <div className="spec-row">
-                    <span>Projector window</span>
-                    <strong>{t(presentationState.connection.status)}</strong>
-                  </div>
-                  <p className="field-help">
-                    {t(
-                      "Pemilihan monitor dan fullscreen akan mengikuti dukungan serta izin browser.",
-                    )}
-                  </p>
-                </div>
-              </section>
-              <section className="panel settings-panel">
-                <PanelTitle icon={<Keyboard size={18} />}>
-                  {t("Shortcut presentasi")}
-                </PanelTitle>
-                <div className="settings-content shortcuts">
-                  {[
-                    ["← / →", "Slide sebelumnya / berikutnya"],
-                    [
-                      "PageUp / PageDown",
-                      "Slide sebelumnya / berikutnya (clicker)",
-                    ],
-                    ["Space", "Slide berikutnya"],
-                    ["B atau .", "Black / Restore"],
-                    ["C", "Clear text / Restore"],
-                  ].map(([key, label]) => (
-                    <div key={key}>
-                      <kbd>{t(key)}</kbd>
-                      <span>{t(label)}</span>
+                    <label>
+                      Outline{" "}
+                      <output>
+                        {percentOf(
+                          prefs.outline ?? DEFAULT_OUTLINE_PX,
+                          OUTLINE_MAX_PX,
+                        )}
+                        %
+                      </output>
+                      <input
+                        type="range"
+                        aria-label="Outline"
+                        min="1"
+                        max="100"
+                        value={percentOf(
+                          prefs.outline ?? DEFAULT_OUTLINE_PX,
+                          OUTLINE_MAX_PX,
+                        )}
+                        onChange={(e) =>
+                          change("outline", outlinePx(Number(e.target.value)))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Safe margin <output>{prefs.safeMargin}%</output>
+                      <input
+                        type="range"
+                        aria-label="Safe margin"
+                        min="0"
+                        max="20"
+                        value={prefs.safeMargin}
+                        onChange={(e) =>
+                          change("safeMargin", Number(e.target.value))
+                        }
+                      />
+                    </label>
+                    <div
+                      className="type-sample theme-black"
+                      aria-label={t("Contoh lirik")}
+                      style={{
+                        fontFamily: fontStack(prefs.font),
+                        padding: `${prefs.safeMargin}%`,
+                        fontSize: `${prefs.fontSize / 3}px`,
+                        fontWeight: LYRIC_WEIGHT,
+                        color: LYRIC_COLOR,
+                        WebkitTextStroke: `${(prefs.outline ?? DEFAULT_OUTLINE_PX) / 3}px ${OUTLINE_COLOR}`,
+                        paintOrder: "stroke fill",
+                      }}
+                    >
+                      {t("Persiapkan hati untuk menyembah.")}
                     </div>
-                  ))}
-                  <p className="field-help">
-                    {t(
-                      "Aktif selama LIVE di seluruh jendela operator dan jendela proyektor, kecuali saat mengetik atau di dalam editor. Escape mengikuti perilaku fullscreen browser.",
-                    )}
-                  </p>
-                </div>
-              </section>
+                    <p className="field-help">
+                      {t(
+                        "Lirik selalu Extra Bold, putih, dengan outline hitam. Font, ukuran, dan outline berlaku untuk semua slide, dengan atau tanpa tema; tema hanya mengatur latar. Ukuran dan outline juga bisa diubah langsung di bawah Live Output.",
+                      )}
+                    </p>
+                  </fieldset>
+                </section>
+                <AdvancedSettings
+                  services={themeServices}
+                  controller={presentation}
+                  editable={editable && loaded}
+                  onCalibration={() => {
+                    presentation.calibration(themeServices.settings);
+                    setPage("dashboard");
+                    location.hash = "#/";
+                  }}
+                />
+                <section className="panel settings-panel">
+                  <PanelTitle icon={<Volume2 size={18} />}>
+                    {t("Preferensi video & audio")}
+                  </PanelTitle>
+                  <fieldset disabled={!loaded || !editable}>
+                    {(
+                      [
+                        { key: "loopLive", title: "Loop video LIVE" },
+                        { key: "loopPreview", title: "Loop video Preview" },
+                      ] as const
+                    ).map((x) => (
+                      <label className="toggle-row" key={x.key}>
+                        {t(x.title)}
+                        <input
+                          type="checkbox"
+                          checked={prefs[x.key]}
+                          onChange={(e) => change(x.key, e.target.checked)}
+                        />
+                      </label>
+                    ))}
+                    <label>
+                      Volume default <output>{prefs.volume}%</output>
+                      <input
+                        type="range"
+                        aria-label="Volume default"
+                        min="0"
+                        max="200"
+                        step="5"
+                        value={prefs.volume}
+                        onChange={(e) =>
+                          change("volume", Number(e.target.value))
+                        }
+                      />
+                    </label>
+                    <p className="field-help">
+                      {t(
+                        "Video dari tab Media selalu mulai bersuara (Mute LIVE bisa mematikannya); latar video tema selalu tanpa suara. Default untuk persiapan video berikutnya. LIVE yang sedang berjalan tetap menggunakan snapshot. Di atas 100% = penguat volume di proyektor (maks. 200%); suara bisa pecah jika video sudah keras.",
+                      )}
+                    </p>
+                  </fieldset>
+                </section>
+              </div>
+              <div className="settings-col">
+                <SongTransfer repo={repo} editable={editable && loaded} />
+                <BackupRecovery
+                  gate={gate}
+                  presentation={presentation}
+                  editable={editable}
+                />
+                <section className="panel settings-panel">
+                  <PanelTitle icon={<HardDrive size={18} />}>
+                    {t("Data & penyimpanan")}
+                  </PanelTitle>
+                  <div className="settings-content">
+                    <div className="storage-meter">
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                    <p>{t(usage)}</p>
+                    <p className="field-help">
+                      {t(
+                        "IndexedDB · Skema v1 · Data disimpan pada browser dan origin ini.",
+                      )}
+                    </p>
+                    <button className="button secondary" onClick={persistent}>
+                      <ShieldCheck size={16} />
+                      {t("Minta penyimpanan persisten")}
+                    </button>
+                    <div className="settings-rule" />
+                    <p className="field-help">
+                      {t(
+                        "Gunakan panel Backup & Recovery untuk salinan eksternal dan pemulihan.",
+                      )}
+                    </p>
+                    <button
+                      className="text-button reset"
+                      disabled={!loaded || !editable}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            t(
+                              "Kembalikan semua preferensi ke nilai default? Materi tidak dihapus.",
+                            ),
+                          )
+                        ) {
+                          setPrefs({ ...defaults });
+                          pending.current = pending.current
+                            .then(() => repo.savePreferences({ ...defaults }))
+                            .then(() => setSaved("Tersimpan lokal"))
+                            .catch((e) => setError(e.message));
+                        }
+                      }}
+                    >
+                      <RotateCcw size={14} />
+                      {t("Reset preferensi")}
+                    </button>
+                  </div>
+                </section>
+                <section className="panel settings-panel">
+                  <PanelTitle icon={<Monitor size={18} />}>
+                    Display output
+                  </PanelTitle>
+                  <div className="settings-content">
+                    <div className="spec-row">
+                      <span>Active LIVE reference</span>
+                      <strong>
+                        {presentationState.live?.deck.render
+                          ? `${presentationState.live.deck.render.canvas.width} × ${presentationState.live.deck.render.canvas.height} · 16:9`
+                          : "1920 × 1080 · legacy"}
+                      </strong>
+                    </div>
+                    <div className="spec-row">
+                      <span>Projector window</span>
+                      <strong>{t(presentationState.connection.status)}</strong>
+                    </div>
+                    <p className="field-help">
+                      {t(
+                        "Pemilihan monitor dan fullscreen akan mengikuti dukungan serta izin browser.",
+                      )}
+                    </p>
+                  </div>
+                </section>
+                <section className="panel settings-panel">
+                  <PanelTitle icon={<Keyboard size={18} />}>
+                    {t("Shortcut presentasi")}
+                  </PanelTitle>
+                  <div className="settings-content shortcuts">
+                    {[
+                      ["← / →", "Slide sebelumnya / berikutnya"],
+                      [
+                        "PageUp / PageDown",
+                        "Slide sebelumnya / berikutnya (clicker)",
+                      ],
+                      ["Space", "Slide berikutnya"],
+                      ["B atau .", "Black / Restore"],
+                      ["C", "Clear text / Restore"],
+                    ].map(([key, label]) => (
+                      <div key={key}>
+                        <kbd>{t(key)}</kbd>
+                        <span>{t(label)}</span>
+                      </div>
+                    ))}
+                    <p className="field-help">
+                      {t(
+                        "Aktif selama LIVE di seluruh jendela operator dan jendela proyektor, kecuali saat mengetik atau di dalam editor. Escape mengikuti perilaku fullscreen browser.",
+                      )}
+                    </p>
+                  </div>
+                </section>
+              </div>
             </div>
           )}
         </main>

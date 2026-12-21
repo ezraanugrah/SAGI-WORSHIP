@@ -1,3 +1,4 @@
+import { dropBlankSlide } from "./songHelpers";
 import {
   test,
   expect,
@@ -84,8 +85,9 @@ async function addSong(page: Page, title: string) {
   await page.getByRole("button", { name: "Tambah lagu", exact: true }).click();
   const editor = page.getByRole("region", { name: "Editor lagu" });
   await editor.getByLabel("Judul lagu", { exact: true }).fill(title);
+  await dropBlankSlide(editor);
   await editor
-    .getByLabel("Lirik bagian 1", { exact: true })
+    .getByLabel("Lirik bagian 2", { exact: true })
     .fill("Lirik sintetis untuk uji sinkron.");
   await expect(editor.getByRole("status")).toHaveText("Tersimpan lokal");
   await editor

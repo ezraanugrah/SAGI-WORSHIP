@@ -34,10 +34,9 @@ export async function closeTextEditor(page: Page) {
 
 /** Replace the text of the LIVE slide through "Edit teks". */
 export async function editLiveText(page: Page, text: string) {
+  // A song slide's text is saved in the song (Simpan).
   const dialog = await openTextEditor(page);
   await dialog.getByLabel("Teks slide LIVE", { exact: true }).fill(text);
-  await dialog
-    .getByRole("button", { name: "Terapkan ke Live", exact: true })
-    .click();
+  await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
   await expect(dialog).toHaveCount(0);
 }

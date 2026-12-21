@@ -2,38 +2,19 @@ import { defaultType, type ThemeSpec, type ThemeSnapshot } from "./models";
 import { sha256, canonicalJSON } from "../scriptures/importFormat";
 export const builtinNames = {
   black: "Default Black",
-  sunset: "Sunset",
-  ocean: "Ocean",
-  purple: "Purple",
 };
+/**
+ * Built-in themes that were removed (Sunset, Ocean, Purple). Their ids stay
+ * valid in saved data, backups and sync from older versions, but they are no
+ * longer listed or shown: a song, Week item or main background that still
+ * names one falls back as if it had none.
+ */
+const RETIRED = new Set(["builtin:sunset", "builtin:ocean", "builtin:purple"]);
+export const retiredTheme = (id: string | null | undefined) =>
+  !!id && RETIRED.has(id);
 const backgrounds: Record<keyof typeof builtinNames, ThemeSpec["background"]> =
   {
     black: { kind: "solid", color: "#08090b" },
-    sunset: {
-      kind: "gradient",
-      angle: 145,
-      stops: [
-        { color: "#442c37", at: 0 },
-        { color: "#ae664c", at: 65 },
-        { color: "#cc9859", at: 100 },
-      ],
-    },
-    ocean: {
-      kind: "gradient",
-      angle: 145,
-      stops: [
-        { color: "#102a32", at: 0 },
-        { color: "#1b646e", at: 100 },
-      ],
-    },
-    purple: {
-      kind: "gradient",
-      angle: 145,
-      stops: [
-        { color: "#20162e", at: 0 },
-        { color: "#62416f", at: 100 },
-      ],
-    },
   };
 export async function signature(spec: ThemeSpec) {
   return sha256(canonicalJSON(spec));

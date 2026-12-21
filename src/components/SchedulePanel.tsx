@@ -1,5 +1,11 @@
 import { t } from "../i18n";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   BookOpen,
   Eraser,
@@ -10,7 +16,15 @@ import {
   ArrowDown,
   X,
 } from "lucide-react";
-import { move, type Schedule, type Workspace } from "../domain/models";
+import {
+  move,
+  type Schedule,
+  type Song,
+  type SongScheduleItem,
+  type Workspace,
+} from "../domain/models";
+import type { ThemeSnapshot } from "../themes/models";
+import { THEME_DRAG_TYPE, ThemeSwatch, draggedTheme } from "./ThemeSwatch";
 import { SONG_DRAG_TYPE } from "./SongsLibrary";
 import { weekName } from "../domain/weeks";
 import { AssetThumbnail, MEDIA_DRAG_TYPE } from "./MediaLibrary";
@@ -21,6 +35,12 @@ export type ScheduleSlide = {
   label: string;
   text: string;
   current: boolean;
+  /**
+   * Song slides: which song (in which schedule item) and which place in its
+   * presentation order the slide belongs to. Dragging a slide in the Lirik
+   * column moves that whole part within the song's order.
+   */
+  part?: { song: string; at: number };
 };
 
 /**
@@ -28,6 +48,9 @@ export type ScheduleSlide = {
  * The item open in Preview is highlighted; its slides and lyrics show in the
  * Lirik column next to it (SlidesPanel), so this list stays short. Songs and
  * media are added by dragging them here from the library below.
+ *
+ * Each song shows its background (Latar) on the left: click it to choose
+ * another, or drop a background from the Themes tab on the song.
  */
 export function SchedulePanel({
   data,
@@ -42,6 +65,9 @@ export function SchedulePanel({
   onAddMedia,
   openItemId,
   footer,
+  themes,
+  defaultThemeId,
+  onSetTheme,
 }: {
   data: Workspace;
   slideCounts?: Record<string, number>;
@@ -60,6 +86,12 @@ export function SchedulePanel({
   openItemId?: string | null;
   /** Shown at the bottom of the panel: what Go Live will show next. */
   footer?: ReactNode;
+  /** Backgrounds that can be chosen (tab Themes, without the Scripture one). */
+  themes?: ThemeSnapshot[];
+  /** The main background (tab Themes › Terapkan). */
+  defaultThemeId?: string | null;
+  /** Background of one song item (null: Otomatis, the song's or main one). */
+  onSetTheme?: (s: Schedule, itemId: string, themeId: string | null) => void;
 }) {
   const schedule = data.schedules.find((s) => s.id === data.activeId),
     [announcement, setAnnouncement] = useState(""),
@@ -78,6 +110,76 @@ export function SchedulePanel({
   const drag = useRef<string | null>(null);
   const listRef = useRef<HTMLOListElement>(null),
     pendingFocus = useRef<{ itemId: string; direction: number } | null>(null);
+  // Latar menu of one song item, and the item a background is dragged over.
+  const [menu, setMenu] = useState<{
+      itemId: string;
+      top: number;
+      left: number;
+    } | null>(null),
+    [themeOn, setThemeOn] = useState<string | null>(null),
+    menuRef = useRef<HTMLDivElement>(null),
+    trigger = useRef<HTMLButtonElement | null>(null);
+  const themeById = (key?: string | null) =>
+    key ? themes?.find((th) => th.id === key) : undefined;
+  /** The background a song item shows, and where it comes from. */
+  function latarOf(item: SongScheduleItem, song: Song) {
+    if (item.themeId)
+      return { theme: themeById(item.themeId), source: "item" as const };
+    if (song.themeId)
+      return { theme: themeById(song.themeId), source: "song" as const };
+    return { theme: themeById(defaultThemeId), source: "main" as const };
+  }
+  function closeMenu(refocus = false) {
+    setMenu(null);
+    if (refocus) trigger.current?.focus();
+  }
+  function openMenu(itemId: string, button: HTMLButtonElement) {
+    if (menu?.itemId === itemId) return closeMenu();
+    trigger.current = button;
+    const r = button.getBoundingClientRect(),
+      height = 340;
+    setMenu({
+      itemId,
+      left: Math.max(8, Math.min(r.left, window.innerWidth - 268)),
+      top:
+        r.bottom + 4 + height > window.innerHeight
+          ? Math.max(8, window.innerHeight - height - 8)
+          : r.bottom + 4,
+    });
+  }
+  useEffect(() => {
+    if (!menu) return;
+    // Focus the chosen background; any click outside or scroll closes it.
+    menuRef.current
+      ?.querySelector<HTMLElement>('[aria-checked="true"]')
+      ?.focus();
+    const away = (e: Event) => {
+      const target = e.target as Node | null;
+      if (
+        menuRef.current?.contains(target) ||
+        trigger.current?.contains(target)
+      )
+        return;
+      setMenu(null);
+    };
+    document.addEventListener("pointerdown", away, true);
+    window.addEventListener("scroll", away, true);
+    window.addEventListener("resize", away);
+    return () => {
+      document.removeEventListener("pointerdown", away, true);
+      window.removeEventListener("scroll", away, true);
+      window.removeEventListener("resize", away);
+    };
+  }, [menu]);
+  useEffect(() => {
+    if (busy || !editable) setMenu(null);
+  }, [busy, editable]);
+  function chooseTheme(itemId: string, themeId: string | null) {
+    if (!schedule || !onSetTheme) return;
+    closeMenu(true);
+    onSetTheme(schedule, itemId, themeId);
+  }
+  // After Alt+Up/Down the moved item keeps the keyboard focus.
   useLayoutEffect(() => {
     if (!busy && pendingFocus.current && schedule) {
       const { itemId, direction } = pendingFocus.current;
@@ -103,6 +205,90 @@ export function SchedulePanel({
       };
     onReorder(schedule, ids);
     setAnnouncement(t("Item dipindahkan ke posisi {n}.", { n: to + 1 }));
+  }
+  /** The latar menu of one song item: Otomatis, then every background. */
+  function latarMenu(at: { itemId: string; top: number; left: number }) {
+    const item = data.items.find((i) => i.id === at.itemId),
+      song =
+        item?.type === "song"
+          ? data.songs.find((s) => s.id === item.songId)
+          : undefined;
+    if (!item || item.type !== "song" || !song) return null;
+    const own = song.themeId ? themeById(song.themeId) : undefined,
+      main = themeById(defaultThemeId),
+      auto = own ?? main,
+      chosen = item.themeId ?? null;
+    const keys = (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const all = Array.from(
+          e.currentTarget.querySelectorAll<HTMLElement>(
+            '[role="menuitemradio"]',
+          ),
+        ),
+        at = all.indexOf(document.activeElement as HTMLElement);
+      const go = (i: number) => {
+        e.preventDefault();
+        all[(i + all.length) % all.length]?.focus();
+      };
+      if (e.key === "ArrowDown") go(at + 1);
+      else if (e.key === "ArrowUp") go(at - 1);
+      else if (e.key === "Home") go(0);
+      else if (e.key === "End") go(all.length - 1);
+      else if (e.key === "Escape") {
+        e.preventDefault();
+        closeMenu(true);
+      } else if (e.key === "Tab") closeMenu();
+    };
+    return (
+      <div
+        ref={menuRef}
+        className="latar-menu"
+        role="menu"
+        aria-label={t("Latar untuk {title}", { title: song.title })}
+        style={{ top: at.top, left: at.left }}
+        onKeyDown={keys}
+      >
+        <div className="latar-menu-head">{t("Latar lagu ini")}</div>
+        <button
+          role="menuitemradio"
+          aria-checked={!chosen}
+          tabIndex={-1}
+          onClick={() => chooseTheme(at.itemId, null)}
+        >
+          {auto ? (
+            <ThemeSwatch theme={auto} />
+          ) : (
+            <span className="theme-swatch" aria-hidden="true" />
+          )}
+          <span className="latar-name">
+            <strong>{t("Otomatis")}</strong>
+            <small>
+              {own
+                ? t("Latar lagu: {name}", { name: own.name })
+                : main
+                  ? t("Latar utama: {name}", { name: main.name })
+                  : t("Latar utama")}
+            </small>
+          </span>
+        </button>
+        {(themes ?? []).map((th) => (
+          <button
+            key={th.id}
+            role="menuitemradio"
+            aria-checked={chosen === th.id}
+            tabIndex={-1}
+            onClick={() => chooseTheme(at.itemId, th.id)}
+          >
+            <ThemeSwatch theme={th} />
+            <span className="latar-name">
+              <strong>{th.name}</strong>
+            </span>
+          </button>
+        ))}
+        <p className="latar-menu-tip">
+          {t("Bisa juga: seret latar dari tab Themes ke lagu ini.")}
+        </p>
+      </div>
+    );
   }
   return (
     <section
@@ -161,17 +347,14 @@ export function SchedulePanel({
         <div className="drop-hint" aria-hidden="true">
           {t("Lepas di sini")} → {schedule?.name ?? weekName(1)}
         </div>
+        <div className="drop-hint" data-for="theme" aria-hidden="true">
+          {t("Lepas latar di atas lagu")}
+        </div>
         {!schedule || schedule.itemIds.length === 0 ? (
           <div className="empty-schedule">
             <span className="empty-icon">
-              <ListMusic size={24} />
+              <ListMusic size={22} />
             </span>
-            <h3>{t("Tarik lagu dari Musik ke sini")}</h3>
-            <p>
-              {t(
-                "Pilih Week 1–4 di tab Songs · media dari tab Media juga bisa",
-              )}
-            </p>
           </div>
         ) : (
           <ol
@@ -200,6 +383,8 @@ export function SchedulePanel({
                     ? item.selection.label
                     : song?.title;
               const open = itemId === openItemId;
+              const latar =
+                item?.type === "song" && song ? latarOf(item, song) : null;
               const detail =
                 item?.type === "media"
                   ? t("Media · {n} halaman/frame", {
@@ -210,15 +395,21 @@ export function SchedulePanel({
                         n: item.selection.verseIds.length,
                       })
                     : song
-                      ? slideCounts?.[itemId] !== undefined
-                        ? t("Lagu · {n} slide", { n: slideCounts[itemId] })
-                        : t("Lagu · {n} bagian", { n: song.order.length })
+                      ? (slideCounts?.[itemId] !== undefined
+                          ? t("Lagu · {n} slide", { n: slideCounts[itemId] })
+                          : t("Lagu · {n} bagian", { n: song.order.length })) +
+                        // A background of its own is named on the row.
+                        (latar?.theme && latar.source !== "main"
+                          ? ` · ${latar.theme.name}`
+                          : "")
                       : t("Sumber tidak tersedia");
               return (
                 <li
                   key={itemId}
                   data-testid="schedule-item"
                   data-item-id={itemId}
+                  data-kind={item?.type}
+                  data-theme-drop={themeOn === itemId ? "true" : undefined}
                   data-open={open ? "true" : undefined}
                   draggable={editable && !busy}
                   onDragStart={(e) => {
@@ -226,9 +417,40 @@ export function SchedulePanel({
                     e.dataTransfer.setData("text/plain", itemId);
                   }}
                   onDragOver={(e) => {
+                    if (draggedTheme(e)) {
+                      // A background from the Themes tab, onto a song.
+                      if (!editable || busy || !latar || !onSetTheme) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "copy";
+                      if (themeOn !== itemId) setThemeOn(itemId);
+                      return;
+                    }
                     if (editable && !busy && drag.current) e.preventDefault();
                   }}
+                  onDragLeave={(e) => {
+                    if (
+                      themeOn === itemId &&
+                      !e.currentTarget.contains(e.relatedTarget as Node | null)
+                    )
+                      setThemeOn(null);
+                  }}
                   onDrop={(e) => {
+                    const dropped = e.dataTransfer.getData(THEME_DRAG_TYPE);
+                    if (dropped) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setThemeOn(null);
+                      if (editable && !busy && latar && onSetTheme) {
+                        onSetTheme(schedule, itemId, dropped);
+                        setAnnouncement(
+                          t("Latar {name} dipakai untuk {title}.", {
+                            name: themeById(dropped)?.name ?? "",
+                            title: title ?? "",
+                          }),
+                        );
+                      }
+                      return;
+                    }
                     if (!drag.current) return;
                     e.preventDefault();
                     e.stopPropagation();
@@ -241,13 +463,35 @@ export function SchedulePanel({
                   }}
                 >
                   <div className="schedule-item-top">
-                    <button
-                      className="item-inspect"
-                      disabled={!available}
-                      aria-current={open ? "true" : undefined}
-                      onClick={() => available && onInspect(itemId)}
-                    >
-                      <span className="sched-thumb" data-kind={item?.type}>
+                    {latar && onSetTheme ? (
+                      <button
+                        className="sched-thumb latar-pick"
+                        data-kind="song"
+                        data-own={latar.source !== "main" ? "true" : undefined}
+                        aria-label={t("Latar item {n}: {name}", {
+                          n: index + 1,
+                          name: latar.theme?.name ?? t("tanpa latar"),
+                        })}
+                        title={t("Latar: {name} · klik untuk ganti", {
+                          name: latar.theme?.name ?? t("tanpa latar"),
+                        })}
+                        aria-haspopup="menu"
+                        aria-expanded={menu?.itemId === itemId}
+                        disabled={!editable || busy}
+                        onClick={(e) => openMenu(itemId, e.currentTarget)}
+                      >
+                        {latar.theme && (
+                          <ThemeSwatch theme={latar.theme} className="fill" />
+                        )}
+                        <Music size={latar.theme ? 11 : 16} />
+                      </button>
+                    ) : (
+                      <span
+                        className="sched-thumb"
+                        data-kind={item?.type}
+                        aria-hidden="true"
+                        onClick={() => available && onInspect(itemId)}
+                      >
                         {asset ? (
                           <AssetThumbnail refValue={asset.thumbnail} />
                         ) : item?.type === "scripture" ? (
@@ -258,6 +502,13 @@ export function SchedulePanel({
                           <Music size={16} />
                         )}
                       </span>
+                    )}
+                    <button
+                      className="item-inspect"
+                      disabled={!available}
+                      aria-current={open ? "true" : undefined}
+                      onClick={() => available && onInspect(itemId)}
+                    >
                       <span className="sched-text">
                         <strong>
                           {index + 1}. {title ?? t("Sumber tidak tersedia")}
@@ -305,13 +556,7 @@ export function SchedulePanel({
           {announcement}
         </span>
       </div>
-      <div className="pane-foot">
-        {schedule
-          ? t("{n} item · tarik dari Musik/Media · seret untuk urutkan", {
-              n: schedule.itemIds.length,
-            })
-          : t("0 item · tarik lagu dari Musik ke sini")}
-      </div>
+      {menu && latarMenu(menu)}
       {footer}
     </section>
   );

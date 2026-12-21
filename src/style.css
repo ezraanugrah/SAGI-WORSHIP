@@ -1497,33 +1497,6 @@ footer > span:last-child {
   padding: 15px;
   margin-bottom: 14px;
 }
-/* Musik › Susun Otomatis: guessed parts are marked for checking. */
-.song-section.arrange-check {
-  border-color: #b9873f;
-}
-.arrange-note {
-  margin: 8px 0 0;
-  font-size: 11px;
-  color: #d9b77e;
-}
-.arrange-note strong {
-  color: #edba70;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-size: 10px;
-}
-.arrange-summary {
-  margin: 16px 0 4px;
-  font-size: 12px;
-  color: #c7ced8;
-}
-.arrange-add {
-  max-width: 280px;
-  margin-top: 10px;
-}
-.auto-arrange .editor-actions .field-help {
-  align-self: center;
-}
 .section-fields {
   display: grid;
   grid-template-columns: minmax(0, 240px) 32px;
@@ -2825,12 +2798,6 @@ footer > span:last-child {
 .sagi-ui .brand-word b {
   margin-left: 2px;
   color: var(--sg-orange);
-}
-.sagi-ui .version {
-  margin-top: 3px;
-  padding: 0;
-  color: var(--sg-muted);
-  font-size: 9px;
 }
 .sagi-ui .menu {
   display: flex;
@@ -4811,4 +4778,386 @@ footer > span:last-child {
   color: #8a8178;
   font-size: 14px;
   text-align: center;
+}
+
+/* Lirik column: a song's slides are dragged up or down to reorder its parts
+   (a line marks where the part lands). */
+.sagi-ui .slide-lyrics > li {
+  position: relative;
+}
+.sagi-ui .slide-lyrics > li[data-movable] button {
+  cursor: grab;
+}
+.sagi-ui .slide-lyrics > li[data-movable] button:active {
+  cursor: grabbing;
+}
+.sagi-ui .lyric-grip {
+  flex: none;
+  margin-left: auto;
+  color: #6f757d;
+}
+.sagi-ui .slide-lyrics button:hover .lyric-grip,
+.sagi-ui .slide-lyrics button:focus-visible .lyric-grip {
+  color: var(--sg-orange);
+}
+.sagi-ui .slide-lyrics > li[data-dragging] {
+  opacity: 0.45;
+}
+.sagi-ui .slide-lyrics > li[data-drop]::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sg-orange);
+  content: "";
+  pointer-events: none;
+}
+.sagi-ui .slide-lyrics > li[data-drop="before"]::after {
+  top: -3.5px;
+}
+.sagi-ui .slide-lyrics > li[data-drop="after"]::after {
+  bottom: -3.5px;
+}
+
+/* Song editor › Urutan presentasi: looks and drags like the Lirik column
+   (number, part name, its lyrics; a line marks where a part lands). */
+.sagi-ui .section-order.lyric-order {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 18px;
+}
+.sagi-ui .section-order.lyric-order > li {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 8px 7px;
+  border: 1px solid var(--sg-line);
+  border-radius: 3px;
+  background: var(--sg-panel);
+  color: var(--sg-text);
+}
+.sagi-ui .section-order.lyric-order > li:hover {
+  background: #202328;
+}
+.sagi-ui .section-order.lyric-order > li:hover .lyric-grip,
+.sagi-ui .section-order.lyric-order > li:focus-visible .lyric-grip {
+  color: var(--sg-orange);
+}
+.sagi-ui .section-order.lyric-order .lyric-head .icon-button {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sg-muted);
+}
+.sagi-ui .section-order.lyric-order .lyric-head .icon-button:hover:enabled {
+  background: #2c3036;
+  color: #ff8a80;
+}
+.sagi-ui .section-order.lyric-order .lyric-text {
+  -webkit-line-clamp: 3;
+}
+.sagi-ui .section-order.lyric-order > li[data-dragging] {
+  opacity: 0.45;
+}
+.sagi-ui .section-order.lyric-order > li[data-drop]::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sg-orange);
+  content: "";
+  pointer-events: none;
+}
+.sagi-ui .section-order.lyric-order > li[data-drop="before"]::after {
+  top: -3.5px;
+}
+.sagi-ui .section-order.lyric-order > li[data-drop="after"]::after {
+  bottom: -3.5px;
+}
+/* Editor lagu: part 1 of a new song stays empty and locked (a blank slide). */
+.song-section[data-locked] select,
+.song-section[data-locked] textarea {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.song-section[data-locked] textarea {
+  min-height: 48px;
+  resize: none;
+}
+
+/* Latar per lagu ------------------------------------------------------
+   Jadwal Ibadah: the thumbnail left of each row is outside the open
+   button; for songs it is a button with the song's background that opens
+   the latar menu. Backgrounds dragged from the Themes tab drop on songs. */
+.sagi-ui .schedule-item-top > .sched-thumb {
+  margin: 4px 0 4px 8px;
+}
+.sagi-ui .schedule-item-top > span.sched-thumb {
+  cursor: pointer;
+}
+.sagi-ui .latar-pick {
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+}
+.sagi-ui .latar-pick:disabled {
+  cursor: default;
+}
+.sagi-ui .latar-pick:hover:enabled,
+.sagi-ui .latar-pick:focus-visible,
+.sagi-ui .latar-pick[aria-expanded="true"] {
+  outline: 2px solid var(--sg-orange);
+  outline-offset: 1px;
+}
+.sagi-ui .schedule-items > li[data-open] .latar-pick:hover:enabled,
+.sagi-ui .schedule-items > li[data-open] .latar-pick:focus-visible,
+.sagi-ui .schedule-items > li[data-open] .latar-pick[aria-expanded="true"] {
+  outline-color: #fff;
+}
+.sagi-ui .latar-pick .theme-swatch.fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+/* The note stays visible on a background: small, in the corner. */
+.sagi-ui .latar-pick .theme-swatch.fill ~ svg {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  color: #fff;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+}
+.sagi-ui .theme-swatch {
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  width: 44px;
+  aspect-ratio: 16 / 9;
+  border: 1px solid #000;
+  background: #08090b;
+  flex: 0 0 auto;
+}
+.sagi-ui .theme-swatch .media-thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  font-size: 0;
+}
+.sagi-ui .latar-menu {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  gap: 2px;
+  width: 260px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--sg-edge);
+  background: var(--sg-panel);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+}
+.sagi-ui .latar-menu-head {
+  padding: 2px 6px 6px;
+  color: var(--sg-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sagi-ui .latar-menu [role="menuitemradio"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--sg-text);
+  text-align: left;
+  cursor: pointer;
+}
+.sagi-ui .latar-menu [role="menuitemradio"]:hover,
+.sagi-ui .latar-menu [role="menuitemradio"]:focus-visible {
+  background: #2c3036;
+  outline: none;
+}
+.sagi-ui .latar-menu [role="menuitemradio"][aria-checked="true"] {
+  background: var(--sg-orange);
+  color: #fff;
+}
+.sagi-ui .latar-menu [aria-checked="true"] small {
+  color: #fff3e2;
+}
+.sagi-ui .latar-name {
+  display: grid;
+  min-width: 0;
+}
+.sagi-ui .latar-name strong,
+.sagi-ui .latar-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sagi-ui .latar-name strong {
+  font-size: 12px;
+}
+.sagi-ui .latar-name small {
+  color: var(--sg-muted);
+  font-size: 10px;
+}
+.sagi-ui .latar-menu-tip {
+  margin: 4px 6px 2px;
+  color: var(--sg-muted);
+  font-size: 10px;
+}
+/* Dragging a background: the hint says to drop it on a song, and songs are
+   marked as targets. */
+:root .sagi-ui .drop-hint[data-for="theme"],
+:root[data-sagi-drag="theme"] .sagi-ui .drop-hint:not([data-for]) {
+  display: none;
+}
+:root[data-sagi-drag="theme"] .sagi-ui .drop-hint[data-for="theme"] {
+  display: block;
+}
+:root[data-sagi-drag="theme"]
+  .sagi-ui
+  .schedule-items
+  > li[data-kind="song"]
+  .latar-pick {
+  outline: 2px dashed var(--sg-orange);
+  outline-offset: 1px;
+}
+.sagi-ui .schedule-items > li[data-theme-drop] > .schedule-item-top {
+  background: #3a2a12;
+}
+.sagi-ui .schedule-items > li[data-theme-drop] .latar-pick {
+  outline: 3px solid var(--sg-orange);
+}
+/* Editor lagu: Latar lagu, on the same row as the title and author so the
+   editor is not taller. */
+.sagi-ui .song-fields:has(.song-latar) {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+.sagi-ui .song-latar {
+  display: grid;
+  align-content: start;
+  font-size: 11px;
+  color: #b4bdc9;
+}
+.sagi-ui .song-latar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+.sagi-ui .song-latar-row select {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-top: 0;
+}
+.sagi-ui .song-latar-row .theme-swatch {
+  width: 48px;
+}
+@media (max-width: 760px) {
+  .sagi-ui .song-fields:has(.song-latar) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Pengaturan: two columns of cards, each card only as tall as its content
+   (no stretched empty space); one column on narrow screens. */
+.sagi-ui .settings-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+.sagi-ui .settings-col {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .sagi-ui .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.sagi-ui .settings-panel .settings-content > .button,
+.sagi-ui .song-transfer .settings-actions .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sagi-ui .song-transfer .settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+/* Themes & Advanced Settings: Reset and calibration under the fields. */
+.sagi-ui .advanced-settings fieldset {
+  padding-bottom: 8px;
+}
+.sagi-ui .advanced-settings .advanced-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sg-line);
+}
+.sagi-ui .advanced-settings .advanced-more > p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.sagi-ui .settings-panel .type-sample {
+  margin: 0 0 16px;
+  background: #08090b;
+}
+/* Backup & Recovery: buttons as wide as their text, file picker on its own
+   line under its label, like the other cards. */
+.sagi-ui .backup-recovery > .button {
+  align-self: flex-start;
+}
+.sagi-ui .backup-recovery > label {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  color: var(--sg-muted);
+}
+.sagi-ui .backup-recovery input[type="file"] {
+  color: var(--sg-text);
+  font-size: 11px;
+}
+.sagi-ui .backup-recovery h3 {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+.sagi-ui .backup-recovery > p:empty {
+  display: none;
+}
+
+/* Jadwal Ibadah | Lirik | Live Output: the empty boxes start on the same
+   line as the monitor, and Live Output keeps no empty band under its
+   controls (the slot only takes room while video controls are shown), so
+   the monitor gets that room. */
+.sagi-ui .schedule-list > .empty-schedule,
+.sagi-ui .slides-panel .slides-empty {
+  margin: 8px 10px 10px;
+}
+.sagi-ui .schedule-list > .empty-schedule {
+  margin-top: 6px;
+}
+.sagi-ui .output-fill .output-slot:empty {
+  display: none;
 }

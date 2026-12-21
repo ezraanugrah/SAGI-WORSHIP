@@ -2,12 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { projectorWindow } from "./projectorHelpers";
 import { previewPosition, previewReady } from "./previewHelpers";
 import { dragToWeek, mediaCard, openWeek } from "./dragHelpers";
-import {
-  imageFile,
-  videoFile,
-  syntheticPDF,
-  nodeBuffer,
-} from "./mediaFixtures";
+import { imageFile, videoFile, nodeBuffer } from "./mediaFixtures";
 async function library(page: Page) {
   await page.getByRole("tab", { name: /Media/ }).click();
 }
@@ -88,7 +83,7 @@ test("image import/search/filter, immutable two-window output, source deletion, 
   const recovered = await output(page);
   await expect(recovered.locator(".media-canvas img")).toBeVisible();
 });
-test("PDF rasterizes selected pages offline and mixed schedules duplicate/reorder/remove", async ({
+test("pictures work offline and mixed schedules reorder, cross from item to item on the projector", async ({
   page,
   context,
 }) => {
@@ -100,26 +95,14 @@ test("PDF rasterizes selected pages offline and mixed schedules duplicate/reorde
   await openWeek(page, 1);
   await image(page);
   await dragToWeek(mediaCard(page, "synthetic.png"));
-  // PDFs are imported in Presentations; the Media tab takes images/videos.
-  await page.getByRole("tab", { name: "Presentations", exact: true }).click();
-  await page.getByLabel("File presentasi", { exact: true }).setInputFiles({
-    name: "original.pdf",
-    mimeType: "application/pdf",
-    buffer: syntheticPDF(),
-  });
-  await expect(
-    page.getByRole("button", { name: "Pilih media original.pdf", exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Pilih media original.pdf", exact: true })
-    .click();
-  await page.getByLabel("Halaman PDF", { exact: true }).fill("1-2");
-  await dragToWeek(mediaCard(page, "original.pdf"));
+  // A second picture (the Presentations tab for PDFs is gone).
+  await image(page, "original.png", "#3b82c4");
+  await dragToWeek(mediaCard(page, "original.png"));
   await expect(page.getByTestId("schedule-item")).toHaveCount(2);
   await page.getByLabel("Naikkan item 2", { exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("schedule-item").first()).toContainText(
-    "original.pdf",
+    "original.png",
   );
   await page
     .getByTestId("schedule-item")
@@ -129,7 +112,13 @@ test("PDF rasterizes selected pages offline and mixed schedules duplicate/reorde
     "synthetic.png",
   );
   await expect(page.getByTestId("schedule-item")).toHaveCount(2);
-  await prepare(page);
+  await page
+    .getByTestId("schedule-item")
+    .first()
+    .getByRole("button", { name: /synthetic\.png/ })
+    .click();
+  await previewReady(page);
+  // The Week item prepares the whole Week: one slide per picture.
   await expect(previewPosition(page)).toHaveText(/ of 2$/);
   const p = await output(page);
   await live(page);
@@ -148,7 +137,6 @@ test("PDF rasterizes selected pages offline and mixed schedules duplicate/reorde
     path: "docs/evidence/phase5-desktop.png",
     fullPage: true,
   });
-  await p.screenshot({ path: "docs/evidence/phase5-pdf-projector.png" });
 });
 test("video Preview and LIVE are independent; playback controls, Black, refresh paused and offline persistence", async ({
   page,

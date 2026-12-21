@@ -13,6 +13,8 @@ import { cssBackground } from "../themes/builtins";
 import { ThemeEditor, mediaBackground } from "./ThemeEditor";
 import { setLocalBrightness } from "../themes/localBrightness";
 import { AssetThumbnail } from "./MediaLibrary";
+import { THEME_DRAG_TYPE } from "./ThemeSwatch";
+import { endDrag, startDrag } from "./dragState";
 export function ThemesLibrary({
   services,
   data,
@@ -200,7 +202,19 @@ export function ThemesLibrary({
             {services.themes
               .filter((th) => th.id !== SCRIPTURE_THEME_ID)
               .map((th) => (
-                <li key={th.id}>
+                <li
+                  key={th.id}
+                  // Dropped on a song in Jadwal Ibadah: that song's latar.
+                  draggable={editable}
+                  title={t("Seret ke lagu di Jadwal Ibadah")}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData(THEME_DRAG_TYPE, th.id);
+                    e.dataTransfer.setData("text/plain", th.name);
+                    e.dataTransfer.effectAllowed = "copy";
+                    startDrag("theme");
+                  }}
+                  onDragEnd={endDrag}
+                >
                   <button
                     className="theme-card"
                     aria-label={`Pilih tema ${th.name}`}
@@ -254,7 +268,7 @@ export function ThemesLibrary({
               </div>
               <p className="field-help">
                 {t(
-                  "Tema langsung tampil di Live Output dan tetap dipakai untuk lagu, ayat, atau item jadwal apa pun yang ditampilkan berikutnya, sampai tema lain dipilih. Black / Clear Text tetap seperti semula.",
+                  "Tema langsung tampil di Live Output dan tetap dipakai untuk lagu, ayat, atau item jadwal apa pun yang ditampilkan berikutnya, sampai tema lain dipilih. Lagu yang punya latar sendiri (kotak latar di Jadwal Ibadah atau Latar lagu di editor lagu) tetap memakai latarnya. Black / Clear Text tetap seperti semula.",
                 )}
               </p>
             </section>

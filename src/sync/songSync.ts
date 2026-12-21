@@ -149,6 +149,10 @@ export const songPayload = (s: { id: string } & SongInput): SongInput => ({
     text,
   })),
   order: [...s.order],
+  // Latar lagu travels only when set, so a song without one keeps the hash
+  // it always had (older laptops see no change) and older versions, which
+  // drop unknown fields, still read the song.
+  ...(s.themeId ? { themeId: s.themeId } : {}),
 });
 export const songHash = (s: { id: string } & SongInput) =>
   sha256(canonicalJSON(songPayload(s)));

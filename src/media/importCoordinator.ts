@@ -8,13 +8,13 @@ import {
   type Payload,
 } from "./models";
 export type PreparedMedia = { asset: MediaAsset; payloads: Payload[] };
-/** The Media tab takes pictures and videos; PDF presentations have their own tab. */
+/** The Media tab takes pictures and videos only. */
 export const MEDIA_TAB_KINDS: readonly MediaKind[] = ["image", "video"];
 export const PRESENTATION_KINDS: readonly MediaKind[] = ["pdf"];
 const WRONG_TAB: Record<MediaKind, string> = {
   image: "Gambar diimpor di tab Media.",
   video: "Video diimpor di tab Media.",
-  pdf: "Tab Media hanya untuk gambar dan video. PDF diimpor di tab Presentations.",
+  pdf: "Tab Media hanya untuk gambar dan video.",
 };
 /**
  * Above this the video is likely to stutter on a church laptop: more than

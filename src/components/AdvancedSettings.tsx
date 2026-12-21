@@ -1,6 +1,7 @@
 import { t } from "../i18n";
 import type { PresentationController } from "../presentation/controller";
 import { useEffect, useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import type { useThemes } from "../hooks/useThemes";
 import {
   SCRIPTURE_THEME_ID,
@@ -27,7 +28,12 @@ export function AdvancedSettings({
       className="panel settings-panel advanced-settings"
       aria-label="Pengaturan lanjutan"
     >
-      <div className="panel-title">Themes & Advanced Settings</div>
+      <div className="panel-title">
+        <span>
+          <SlidersHorizontal size={18} />
+          Themes & Advanced Settings
+        </span>
+      </div>
       <fieldset disabled={!editable || saving}>
         <label>
           Default theme
@@ -130,45 +136,48 @@ export function AdvancedSettings({
           {t("Simpan pengaturan lanjutan")}
         </button>
       </fieldset>
-      <button
-        className="button secondary"
-        disabled={!editable || saving}
-        onClick={async () => {
-          if (
-            !window.confirm(
-              t(
-                "Reset pengaturan lanjutan ke default? Tema, media, lagu, dan LIVE tidak dihapus/diubah.",
-              ),
+      {/* Reset and calibration, padded like the fields above. */}
+      <div className="settings-content advanced-more">
+        <button
+          className="button secondary"
+          disabled={!editable || saving}
+          onClick={async () => {
+            if (
+              !window.confirm(
+                t(
+                  "Reset pengaturan lanjutan ke default? Tema, media, lagu, dan LIVE tidak dihapus/diubah.",
+                ),
+              )
             )
-          )
-            return;
-          setSaving(true);
-          try {
-            await services.repo.saveSettings(
-              { ...advancedDefaults },
-              services.settings.revision,
-            );
-            await services.reload();
-            setError(t("Pengaturan lanjutan direset"));
-          } catch (e) {
-            setError((e as Error).message);
-          } finally {
-            setSaving(false);
-          }
-        }}
-      >
-        {t("Reset pengaturan lanjutan")}
-      </button>
-      {error && <p role="status">{t(error)}</p>}
-      {services.error && <p role="alert">{t(services.error)}</p>}
-      <button className="button secondary" onClick={onCalibration}>
-        {t("Siapkan kalibrasi di Preview")}
-      </button>
-      <p className="field-help">
-        {t(
-          "Kalibrasi tampil di panel Live Output dulu; ke proyektor hanya dengan Go Live. Buka proyektor dengan tombol Live di kanan atas (Layar/Fullscreen di kiri atas); jika izin layar ditolak, pindahkan jendela secara manual.",
-        )}
-      </p>
+              return;
+            setSaving(true);
+            try {
+              await services.repo.saveSettings(
+                { ...advancedDefaults },
+                services.settings.revision,
+              );
+              await services.reload();
+              setError(t("Pengaturan lanjutan direset"));
+            } catch (e) {
+              setError((e as Error).message);
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          {t("Reset pengaturan lanjutan")}
+        </button>
+        {error && <p role="status">{t(error)}</p>}
+        {services.error && <p role="alert">{t(services.error)}</p>}
+        <button className="button secondary" onClick={onCalibration}>
+          {t("Siapkan kalibrasi di Preview")}
+        </button>
+        <p className="field-help">
+          {t(
+            "Kalibrasi tampil di panel Live Output dulu; ke proyektor hanya dengan Go Live. Buka proyektor dengan tombol Live di kanan atas (Layar/Fullscreen di kiri atas); jika izin layar ditolak, pindahkan jendela secara manual.",
+          )}
+        </p>
+      </div>
     </section>
   );
 }

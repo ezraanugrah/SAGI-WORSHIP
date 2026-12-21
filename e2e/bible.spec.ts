@@ -100,9 +100,12 @@ test("install the two-language Bible, pick Kejadian 1:3-10 and show Indonesian l
   await expect(
     projector.locator('.slide-column[data-column="left"]'),
   ).toContainText(/¹⁰\s?Allah menyebut/);
-  await expect(footer).toContainText("Kejadian 1:3–10 · AYT · 2024");
-  await expect(footer).toContainText("Genesis 1:3–10 · KJV · 1769");
-  // Only the reference line: no licence line on the audience screen.
+  await expect(footer).toContainText("Kejadian 1:3–10");
+  await expect(footer).toContainText("Genesis 1:3–10");
+  // Only the reference: no edition (AYT · 2024, KJV · 1769) and no licence
+  // line on the audience screen.
+  await expect(footer).not.toContainText("AYT");
+  await expect(footer).not.toContainText("KJV");
   await expect(footer).not.toContainText("©");
   await expect(footer).not.toContainText("Public Domain");
   // Left column sits left of the right column on the audience screen.
@@ -139,10 +142,10 @@ test("Preview shows the whole picked range together: Bilangan 4:4–7 on one sli
       live.locator(`.slide-column[data-column="${column}"]`),
     ).toContainText(/⁴.*⁵.*⁶.*⁷/);
   await expect(live.locator(".scripture-footer")).toContainText(
-    "Bilangan 4:4–7 · AYT · 2024",
+    "Bilangan 4:4–7",
   );
   await expect(live.locator(".scripture-footer")).toContainText(
-    "Numbers 4:4–7 · KJV · 1769",
+    "Numbers 4:4–7",
   );
   await page.screenshot({
     path: test.info().outputPath("bible-range.png"),
@@ -157,7 +160,7 @@ test("Preview shows the whole picked range together: Bilangan 4:4–7 on one sli
   await expect(previewPosition(page)).toHaveText(/^Slide 1 of ([2-9]|\d\d)$/);
   await page.getByRole("button", { name: "Go Live", exact: true }).click();
   const footer = live.locator(".scripture-footer");
-  await expect(footer).toContainText(/Mazmur 119:1–(\d+) · AYT/);
+  await expect(footer).toContainText(/Mazmur 119:1–(\d+)/);
   const end = Number(
     (await footer.innerText()).match(/Mazmur 119:1–(\d+)/)![1],
   );
@@ -276,9 +279,7 @@ test("verses keep their own background: Themes do not change them, Latar ayat do
     "latar-ayat.png",
   );
   await expect(live.locator(".themed-lines.slide-columns")).toBeVisible();
-  await expect(live.locator(".themed-footer")).toContainText(
-    "Amsal 3:3–6 · AYT · 2024",
-  );
+  await expect(live.locator(".themed-footer")).toContainText("Amsal 3:3–6");
   await background.scrollIntoViewIfNeeded();
   await page.screenshot({
     path: test.info().outputPath("bible-latar-ayat-tab.png"),
@@ -296,8 +297,9 @@ test("verses keep their own background: Themes do not change them, Latar ayat do
     projector.locator('.themed-lines .slide-column[data-column="right"]'),
   ).toContainText(/³\s?Let not mercy.*⁶/);
   const footer = projector.locator(".themed-footer");
-  await expect(footer).toContainText("Amsal 3:3–6 · AYT · 2024");
-  await expect(footer).toContainText("Proverbs 3:3–6 · KJV · 1769");
+  await expect(footer).toContainText("Amsal 3:3–6");
+  await expect(footer).toContainText("Proverbs 3:3–6");
+  await expect(footer).not.toContainText("AYT");
   await expect(projector.locator(".theme-dim")).toHaveCount(1);
 
   // Kecerahan latar: brighter than imported reaches the projector at once.

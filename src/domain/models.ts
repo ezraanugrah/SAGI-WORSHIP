@@ -1,4 +1,4 @@
-import { themeId as validThemeId } from "../themes/models";
+import { SCRIPTURE_THEME_ID, themeId as validThemeId } from "../themes/models";
 import {
   validSelection as validMediaSelection,
   type MediaSelection,
@@ -52,6 +52,12 @@ export type SongInput = {
   language: string;
   sections: SongSection[];
   order: string[];
+  /**
+   * The song's own background (Latar lagu, chosen in the song editor). A
+   * background chosen on a Jadwal Ibadah item comes first; without either
+   * the song uses the main background (tab Themes › Terapkan).
+   */
+  themeId?: string | null;
 };
 export type Song = SongInput & {
   id: string;
@@ -158,6 +164,30 @@ export function emptySong(songId: string): SongInput {
     order: [sectionId],
   };
 }
+/** Name of the empty part 1 a new song starts with: a blank first slide. */
+export const BLANK_PART = "Kosong";
+/**
+ * A new song in the song editor: part 1 stays empty and cannot be filled (a
+ * blank slide before the lyrics); the lyrics start at part 2.
+ */
+export function newSongInput(songId: string): SongInput {
+  const blank = id(),
+    first = id();
+  return {
+    title: "",
+    author: "",
+    category: "",
+    language: "Indonesia",
+    sections: [
+      { id: blank, songId, type: "Intro", label: BLANK_PART, text: "" },
+      { id: first, songId, type: "Verse", label: "Verse 1", text: "" },
+    ],
+    order: [blank, first],
+  };
+}
+/** The locked, empty part 1 of a song made with newSongInput. */
+export const isBlankPart = (s: SongSection, index: number) =>
+  index === 0 && s.label === BLANK_PART && !s.text.trim();
 function text(value: unknown, max: number, required = false): value is string {
   return (
     typeof value === "string" &&
@@ -183,6 +213,9 @@ export function validSongInput(
     text(s.author, 200) &&
     text(s.category, 100) &&
     text(s.language, 100) &&
+    (s.themeId === undefined ||
+      s.themeId === null ||
+      (validThemeId(s.themeId) && s.themeId !== SCRIPTURE_THEME_ID)) &&
     Array.isArray(s.sections) &&
     s.sections.length > 0 &&
     s.sections.length <= 200 &&

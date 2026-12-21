@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { dropBlankSlide } from "./songHelpers";
 import { projectorWindow } from "./projectorHelpers";
 import { previewReady } from "./previewHelpers";
 import { dragToWeek, openWeek } from "./dragHelpers";
@@ -10,7 +11,8 @@ async function song(page: Page) {
   await page.getByRole("tab", { name: /Songs/ }).click();
   await page.getByRole("button", { name: "Tambah lagu", exact: true }).click();
   await page.getByLabel("Judul lagu", { exact: true }).fill("Theme rehearsal");
-  await page.getByLabel("Lirik bagian 1", { exact: true }).fill(lyric);
+  await dropBlankSlide(page.getByRole("region", { name: "Editor lagu" }));
+  await page.getByLabel("Lirik bagian 2", { exact: true }).fill(lyric);
   await expect(
     page.getByRole("region", { name: "Editor lagu" }).getByRole("status"),
   ).toHaveText("Tersimpan lokal");
@@ -208,9 +210,7 @@ test("a theme shows on the Live Output panel first; once LIVE it reaches the pro
     "Simpan tema pada item",
   ])
     await expect(page.getByRole("button", { name: gone })).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Pilih tema Sunset", exact: true })
-    .click();
+  await create(page, "Senja");
   await expect(page.getByLabel("Item jadwal untuk tema")).toHaveCount(0);
   await page.getByRole("button", { name: APPLY_THEME, exact: true }).click();
   const panel = page.getByRole("region", { name: "LIVE projector control" });
@@ -228,9 +228,7 @@ test("a theme shows on the Live Output panel first; once LIVE it reaches the pro
     "data-mode",
     "black",
   );
-  await page
-    .getByRole("button", { name: "Pilih tema Ocean", exact: true })
-    .click();
+  await create(page, "Laut", "gradient");
   await page.getByRole("button", { name: APPLY_THEME, exact: true }).click();
   await expect(panel.getByTestId("staged-badge")).toHaveCount(0);
   await expect(page.getByTestId("connection-status")).toHaveText("Tersinkron");
@@ -455,10 +453,7 @@ test("Terang under Live Output brightens a song's picture theme on the projector
     slider = panel.getByLabel("Kecerahan latar LIVE", { exact: true }),
     shown = panel.getByTestId("live-brightness");
   // A gradient theme has no picture to brighten.
-  await themes(page);
-  await page
-    .getByRole("button", { name: "Pilih tema Sunset", exact: true })
-    .click();
+  await create(page, "Gradasi", "gradient");
   await apply(page);
   await expect(slider).toBeDisabled();
   await expect(shown).toHaveText("—");

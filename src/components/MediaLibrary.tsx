@@ -14,7 +14,7 @@ import {
 } from "../media/importCoordinator";
 /** Drag payload type: a JSON MediaSelection dragged into the active Week. */
 export const MEDIA_DRAG_TYPE = "application/x-sagi-media";
-/** The Media tab holds pictures and videos; PDFs live in Presentations. */
+/** The Media tab holds pictures and videos (PDFs are not imported). */
 const KINDS = [
   { id: "all", label: "Semua media" },
   { id: "image", label: "Gambar" },
@@ -326,7 +326,7 @@ export function MediaLibrary({
                   "Belum ada presentasi. Ekspor PowerPoint/Keynote ke PDF, lalu impor di sini.",
                 )
               : t(
-                  "Belum ada gambar atau video. Klik Impor media (JPG, PNG, WebP, MP4, WebM). PDF presentasi diimpor di tab Presentations.",
+                  "Belum ada gambar atau video. Klik Impor media (JPG, PNG, WebP, MP4, WebM).",
                 )}
           </p>
         )}

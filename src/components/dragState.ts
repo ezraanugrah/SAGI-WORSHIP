@@ -5,7 +5,7 @@
 function end() {
   delete document.documentElement.dataset.sagiDrag;
 }
-export function startDrag(kind: "song" | "media") {
+export function startDrag(kind: "song" | "media" | "theme") {
   // Deferred: changing styles inside dragstart can cancel the drag in Chrome.
   setTimeout(() => {
     document.documentElement.dataset.sagiDrag = kind;

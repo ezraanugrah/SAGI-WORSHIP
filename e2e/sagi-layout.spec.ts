@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { dropBlankSlide } from "./songHelpers";
 import {
   previewReady,
   previewPosition,
@@ -14,6 +15,7 @@ import { APPLY_THEME, createTheme } from "./themeHelpers";
 async function song(page: Page, title: string, lyrics: string[]) {
   await page.getByRole("button", { name: "Tambah lagu", exact: true }).click();
   const editor = page.getByRole("region", { name: "Editor lagu" });
+  await dropBlankSlide(editor);
   await editor.getByLabel("Judul lagu", { exact: true }).fill(title);
   await editor
     .getByLabel("Penyanyi / pencipta", { exact: true })
@@ -24,7 +26,7 @@ async function song(page: Page, title: string, lyrics: string[]) {
         .getByRole("button", { name: "Tambah bagian", exact: true })
         .click();
     await editor
-      .getByLabel(`Lirik bagian ${i + 1}`, { exact: true })
+      .getByLabel(`Lirik bagian ${i + 2}`, { exact: true })
       .fill(lyrics[i]);
   }
   await expect(editor.getByRole("status")).toHaveText("Tersimpan lokal");
@@ -100,12 +102,15 @@ test("SONGS tab lists playlists and folders, and switches the active Week", asyn
   await expect(folders).toContainText("Musik");
   await expect(folders.locator(".side-count")).toHaveText("1");
   const row = songRow(page, "Been So Good");
-  await expect(row).toContainText("Demo Penyembahan · 1 bagian");
+  // The empty part 1 every new song starts with counts as a part.
+  await expect(row).toContainText("Demo Penyembahan · 2 bagian");
   await dragToWeek(row);
   await expect(week2.locator(".side-count")).toHaveText("1");
+  // No "1 item · tarik dari Musik/Media" line: the item itself is the count.
+  await expect(page.getByTestId("schedule-item")).toHaveCount(1);
   await expect(
     page.getByRole("region", { name: "Jadwal ibadah" }),
-  ).toContainText("1 item");
+  ).not.toContainText("1 item");
   await openWeek(page, 3);
   await expect(page.getByTestId("schedule-item")).toHaveCount(0);
 });
@@ -150,9 +155,10 @@ test("songs dragged with the mouse land in the active Week without breaking item
   await items.nth(1).dragTo(items.nth(0));
   await expect(items).toHaveCount(2);
   await expect(items.nth(0)).toContainText("Been So Good");
+  // No "2 item · tarik dari Musik/Media · seret untuk urutkan" line.
   await expect(
     page.getByRole("region", { name: "Jadwal ibadah" }),
-  ).toContainText("2 item");
+  ).not.toContainText("tarik dari Musik/Media");
   // There is no separate "Ke jadwal" button any more: adding is drag only.
   await expect(page.getByRole("button", { name: "Ke jadwal" })).toHaveCount(0);
 });
@@ -261,7 +267,10 @@ test("Lirik column: slides of the open Jadwal Ibadah item; before Go Live a pick
   await dragToWeek(songRow(page, "Expand song"));
   const schedule = page.getByRole("region", { name: "Jadwal ibadah" }),
     lyrics = page.getByRole("region", { name: "Lirik" });
-  await expect(lyrics).toContainText("Belum ada slide");
+  // Nothing open yet: no "Belum ada slide" line and no hint text.
+  await expect(lyrics.locator(".pane-foot")).toHaveCount(0);
+  await expect(lyrics).not.toContainText("Belum ada slide");
+  await expect(lyrics).not.toContainText("liriknya tampil di sini");
   await schedule.getByTestId("schedule-item").locator(".item-inspect").click();
   // Jadwal Ibadah keeps only the titles; the slides with their lyrics are
   // in the Lirik column next to it, between Jadwal Ibadah and Live Output.
@@ -349,8 +358,142 @@ test("Lirik column: a song picked in Musik lists its full lyrics per slide", asy
   await expect(live).toContainText("Slide 2 of 2");
   await expect(live.locator(".slide-lines")).toHaveText("Musik line two.");
   await expect(lyrics).toContainText(
-    "2 slide · klik untuk tampil di Live Output",
+    "2 slide · klik untuk tampil · seret untuk ubah urutan",
   );
+});
+
+test("Lirik column: a song's slides are dragged up or down to change its order; the slide on air stays", async ({
+  page,
+}) => {
+  await openWeek(page, 1);
+  await song(page, "Urutan Lirik", ["Line A.", "Line B.", "Line C."]);
+  await dragToWeek(songRow(page, "Urutan Lirik"));
+  await page
+    .getByTestId("schedule-item")
+    .getByRole("button", { name: /Urutan Lirik/ })
+    .click();
+  await previewReady(page);
+  const lyrics = page.getByRole("region", { name: "Lirik" });
+  const slides = lyrics.getByRole("list", { name: "Slide Urutan Lirik" });
+  const texts = slides.locator(".lyric-text");
+  await expect(texts).toHaveText(["Line A.", "Line B.", "Line C."]);
+  await expect(lyrics).toContainText(
+    "3 slide · klik untuk tampil · seret untuk ubah urutan",
+  );
+  // Line B. goes on air.
+  await page.getByRole("button", { name: "Go Live", exact: true }).click();
+  await slides.getByRole("button").nth(1).click();
+  const live = page.getByRole("region", { name: "LIVE projector control" });
+  await expect(live.locator(".slide-lines")).toHaveText("Line B.");
+  // Drag Line C. above Line A.
+  await slides
+    .getByRole("listitem")
+    .nth(2)
+    .dragTo(slides.getByRole("listitem").nth(0), {
+      targetPosition: { x: 40, y: 4 },
+    });
+  await expect(texts).toHaveText(["Line C.", "Line A.", "Line B."]);
+  // The slide on air stays on air, now as slide 3.
+  await expect(slides.getByRole("button").nth(2)).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await expect(live).toContainText("Slide 3 of 3");
+  await expect(live.locator(".slide-lines")).toHaveText("Line B.");
+  // The moved part keeps the focus; Alt+Down moves it one place down.
+  await expect(slides.getByRole("button").nth(0)).toBeFocused();
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect(texts).toHaveText(["Line A.", "Line C.", "Line B."]);
+  await expect(slides.getByRole("button").nth(1)).toBeFocused();
+  // Saved in the song: after a reload the order is still there, and the
+  // editor's Urutan presentasi has the same order.
+  await page.reload();
+  await page
+    .getByTestId("schedule-item")
+    .getByRole("button", { name: /Urutan Lirik/ })
+    .click();
+  await expect(texts).toHaveText(["Line A.", "Line C.", "Line B."]);
+  await page
+    .getByRole("button", { name: "Edit Urutan Lirik", exact: true })
+    .click();
+  const editor = page.getByRole("region", { name: "Editor lagu" });
+  await expect(
+    editor.getByTestId("section-order-item").locator(".lyric-text"),
+  ).toHaveText(["Line A.", "Line C.", "Line B."]);
+});
+
+test("Edit teks saves into the song: typo fixes, Enter and spaces stay when the song is opened again", async ({
+  page,
+}) => {
+  await openWeek(page, 1);
+  await song(page, "Edit simpan", ["Amazng grace line.", "Second part."]);
+  await dragToWeek(songRow(page, "Edit simpan"));
+  const item = page
+    .getByTestId("schedule-item")
+    .getByRole("button", { name: /Edit simpan/ });
+  await item.click();
+  await previewReady(page);
+  await page.getByRole("button", { name: "Go Live", exact: true }).click();
+  const live = page.getByRole("region", { name: "LIVE projector control" }),
+    lines = live.locator(".slide-lines"),
+    lyrics = page.getByRole("region", { name: "Lirik" }),
+    texts = lyrics.locator(".lyric-text");
+  // A typo fixed, a new line (Enter) and two spaces between words: Simpan.
+  await editLiveText(page, "Amazing  grace line.\nHow sweet the sound");
+  await expect(lines).toContainText("How sweet the sound");
+  await expect(texts.nth(0)).toHaveText(
+    "Amazing  grace line.\nHow sweet the sound",
+  );
+  // Closing the window also keeps what was typed.
+  await lyrics.getByRole("button").nth(1).click();
+  const dialog = await openTextEditor(page);
+  await dialog
+    .getByLabel("Teks slide LIVE", { exact: true })
+    .fill("Second part fixed.");
+  await page
+    .getByRole("button", { name: "Tutup edit teks", exact: true })
+    .click();
+  await expect(dialog).toHaveCount(0);
+  await expect(lines).toHaveText("Second part fixed.");
+  // No "Sumber berubah" note: the slides were made again from the song.
+  await expect(page.getByText(/Sumber berubah/)).toHaveCount(0);
+  // Opened again (also after a reload) the edits are still there.
+  await item.click();
+  await expect(texts).toHaveText([
+    "Amazing  grace line.\nHow sweet the sound",
+    "Second part fixed.",
+  ]);
+  await page.reload();
+  await item.click();
+  await expect(texts).toHaveText([
+    "Amazing  grace line.\nHow sweet the sound",
+    "Second part fixed.",
+  ]);
+  await page
+    .getByRole("button", { name: "Edit Edit simpan", exact: true })
+    .click();
+  const editor = page.getByRole("region", { name: "Editor lagu" });
+  await expect(
+    editor.getByLabel("Lirik bagian 2", { exact: true }),
+  ).toHaveValue("Amazing  grace line.\nHow sweet the sound");
+  await expect(
+    editor.getByLabel("Lirik bagian 3", { exact: true }),
+  ).toHaveValue("Second part fixed.");
+  await editor
+    .getByRole("button", { name: "Tutup editor", exact: true })
+    .click();
+  // The empty part 1 of a new song stays empty: no Edit teks on it.
+  await page.getByRole("button", { name: "Tambah lagu", exact: true }).click();
+  await editor.getByLabel("Judul lagu", { exact: true }).fill("Kosong dulu");
+  await editor.getByLabel("Lirik bagian 2", { exact: true }).fill("Isi.");
+  await expect(editor.getByRole("status")).toHaveText("Tersimpan lokal");
+  await editor
+    .getByRole("button", { name: "Simpan sekarang", exact: true })
+    .click();
+  await preview(page, "Kosong dulu");
+  await expect(
+    live.getByRole("button", { name: "Edit teks", exact: true }),
+  ).toBeDisabled();
 });
 
 test("a chosen theme shows on Live Output and stays on for any song shown next", async ({
@@ -359,15 +502,21 @@ test("a chosen theme shows on Live Output and stays on for any song shown next",
   await song(page, "Tema satu", ["Tema satu line."]);
   await song(page, "Tema dua", ["Tema dua line."]);
   await preview(page, "Tema satu");
+  // Only Default Black is built in; Sunset, Ocean and Purple are gone.
   await page.getByRole("tab", { name: "Themes", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Pilih tema Ocean", exact: true })
-    .click();
+  for (const gone of ["Sunset", "Ocean", "Purple"])
+    await expect(
+      page.getByRole("button", { name: `Pilih tema ${gone}`, exact: true }),
+    ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Pilih tema Default Black", exact: true }),
+  ).toBeVisible();
+  await createTheme(page, "Laut", "gradient");
   await page.getByRole("button", { name: APPLY_THEME, exact: true }).click();
   const live = page.getByRole("region", { name: "LIVE projector control" });
   await expect(live.locator(".themed-lines")).toHaveText("Tema satu line.");
   await expect(
-    page.getByRole("button", { name: "Pilih tema Ocean", exact: true }),
+    page.getByRole("button", { name: "Pilih tema Laut", exact: true }),
   ).toContainText("Dipakai");
   // Any song picked afterwards keeps the chosen theme.
   await page.getByRole("tab", { name: "Songs", exact: true }).click();
@@ -380,19 +529,11 @@ test("a chosen theme shows on Live Output and stays on for any song shown next",
   );
 });
 
-test("Presentations tab lists only PDF presentations and drags them into the Week", async ({
+test("Media tab lists pictures and videos; there is no Presentations tab", async ({
   page,
 }) => {
   await openWeek(page, 1);
-  await page.getByRole("tab", { name: "Presentations", exact: true }).click();
-  await page.getByLabel("File presentasi", { exact: true }).setInputFiles({
-    name: "khotbah.pdf",
-    mimeType: "application/pdf",
-    buffer: syntheticPDF(),
-  });
-  await expect(
-    page.getByRole("button", { name: "Pilih media khotbah.pdf", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Presentations" })).toHaveCount(0);
   await page.getByRole("tab", { name: "Media", exact: true }).click();
   await page
     .getByLabel("File media", { exact: true })
@@ -403,10 +544,6 @@ test("Presentations tab lists only PDF presentations and drags them into the Wee
       exact: true,
     }),
   ).toBeVisible();
-  // The Media tab holds pictures and videos only: no PDF category, no PDFs.
-  await expect(
-    page.getByRole("button", { name: "Pilih media khotbah.pdf", exact: true }),
-  ).toHaveCount(0);
   const kinds = page.getByRole("list", { name: "Jenis media" });
   await expect(kinds.getByRole("button")).toHaveText([
     /^Semua media\s*1$/,
@@ -421,32 +558,21 @@ test("Presentations tab lists only PDF presentations and drags them into the Wee
     }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: /^Semua media/ }).click();
-  await page.getByRole("tab", { name: "Presentations", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Pilih media khotbah.pdf", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", {
-      name: "Pilih media synthetic.png",
-      exact: true,
-    }),
-  ).toHaveCount(0);
-  await dragToWeek(mediaCard(page, "khotbah.pdf"));
-  await expect(page.getByTestId("schedule-item")).toContainText("khotbah.pdf");
-  await page
-    .getByRole("button", { name: "Pilih media khotbah.pdf", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Preview media", exact: true })
-    .click();
-  await previewReady(page);
+  await dragToWeek(mediaCard(page, "synthetic.png"));
+  await expect(page.getByTestId("schedule-item")).toContainText(
+    "synthetic.png",
+  );
 });
 
 test("dropping a song before picking a Week fills Week 1", async ({ page }) => {
   await song(page, "First drop", ["Synthetic first drop line."]);
   await expect(activeSchedule(page)).toHaveText("Jadwal Ibadah - Week 1");
-  await expect(page.getByTestId("week-drop-zone")).toContainText(
+  // The empty Week shows only an icon, no hint text.
+  await expect(page.getByTestId("week-drop-zone")).not.toContainText(
     "Tarik lagu dari Musik ke sini",
+  );
+  await expect(page.getByTestId("week-drop-zone")).not.toContainText(
+    "Pilih Week 1",
   );
   await dragToWeek(songRow(page, "First drop"));
   await expect(activeSchedule(page)).toHaveText("Jadwal Ibadah - Week 1");
@@ -517,11 +643,13 @@ test("a newly added song is highlighted in Musik and dragged into Jadwal Ibadah 
   await page.mouse.move(zone!.x + zone!.width / 2, zone!.y + zone!.height / 2, {
     steps: 12,
   });
-  await expect(page.locator(".drop-hint")).toHaveText("Lepas di sini → Week 1");
+  const hint = page.locator(".drop-hint:not([data-for])");
+  await expect(hint).toHaveText("Lepas di sini → Week 1");
+  await expect(hint).toBeVisible();
   await page.mouse.up();
   await expect(page.getByTestId("schedule-item")).toHaveCount(1);
   await expect(page.getByTestId("schedule-item")).toContainText("Zaman Baru");
-  await expect(page.locator(".drop-hint")).toBeHidden();
+  await expect(hint).toBeHidden();
   // A search that hides the next new song is cleared so it can be dragged.
   await page.getByLabel("Cari musik", { exact: true }).fill("Agung");
   await song(page, "Yesus Baik", ["Yesus Baik synthetic line."]);
@@ -529,7 +657,7 @@ test("a newly added song is highlighted in Musik and dragged into Jadwal Ibadah 
   await expect(songRow(page, "Yesus Baik")).toBeInViewport();
 });
 
-test("Jadwal Ibadah | Lirik | Live Output: Siap tayang says what comes next; the row under Live Output steps, sizes, outlines and edits", async ({
+test("Jadwal Ibadah | Lirik | Live Output: no Siap tayang bar; the row under Live Output steps, sizes, outlines and edits", async ({
   page,
 }) => {
   await song(page, "Window song", [
@@ -537,17 +665,19 @@ test("Jadwal Ibadah | Lirik | Live Output: Siap tayang says what comes next; the
     "Window second line.",
   ]);
   await preview(page, "Window song");
-  // Jadwal Ibadah, Lirik and Live Output; Siap tayang is information only.
+  // Jadwal Ibadah, Lirik and Live Output; no visible Siap tayang bar (the
+  // prepared item is only told to screen readers).
   await expect(
     page
       .locator(".dashboard-grid > *")
       .evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))),
   ).resolves.toEqual(["Jadwal ibadah", "Lirik", "LIVE projector control"]);
+  await expect(page.getByText("Siap tayang")).toHaveCount(0);
+  await expect(page.getByText("Klik lagu atau item jadwal")).toHaveCount(0);
   const ready = page.getByRole("region", { name: "Preview workspace" });
-  await expect(ready).toContainText("Siap tayang");
+  await expect(ready).toHaveClass(/sr-only/);
   await expect(ready).toContainText("Window song");
   await expect(ready.getByRole("button")).toHaveCount(0);
-  await expect(ready.locator(".presentation-canvas")).toHaveCount(0);
   await expect(previewPosition(page)).toHaveText("Slide 1 of 2");
   const live = page.getByRole("region", { name: "LIVE projector control" });
   const edit = live.getByRole("button", { name: "Edit teks", exact: true });
@@ -578,16 +708,23 @@ test("Jadwal Ibadah | Lirik | Live Output: Siap tayang says what comes next; the
     }),
   );
   for (const y of centres) expect(Math.abs(y - centres[0])).toBeLessThan(8);
-  // Edit teks: Esc closes; Terapkan changes the slide on screen; Reset undoes.
-  let dialog = await openTextEditor(page);
+  // Edit teks: Esc closes; Simpan changes the slide on screen and the
+  // song; Reset puts back the text box before it is saved.
+  const dialog = await openTextEditor(page);
   await expect(dialog.getByLabel("Teks slide LIVE")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
+  await expect(lines).toHaveText("Window first line.");
   await editLiveText(page, "Edited in the window.");
   await expect(lines).toHaveText("Edited in the window.");
-  dialog = await openTextEditor(page);
+  await openTextEditor(page);
+  const box = dialog.getByLabel("Teks slide LIVE", { exact: true });
+  await box.fill("Not kept.");
   await dialog.getByRole("button", { name: "Reset", exact: true }).click();
-  await expect(lines).toHaveText("Window first line.");
+  await expect(box).toHaveValue("Edited in the window.");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(lines).toHaveText("Edited in the window.");
   // Size and outline in percent re-render LIVE on the same slide.
   await live
     .getByRole("button", { name: "Slide berikutnya LIVE", exact: true })
@@ -726,7 +863,7 @@ test("Themes Library imports media (image or video) like the Media tab", async (
     ).toHaveCount(1);
 });
 
-test("Media tab imports only pictures and videos and sends PDFs to Presentations", async ({
+test("Media tab imports only pictures and videos and refuses PDFs", async ({
   page,
 }) => {
   await page.getByRole("tab", { name: "Media", exact: true }).click();
@@ -744,16 +881,18 @@ test("Media tab imports only pictures and videos and sends PDFs to Presentations
   await expect(
     page.getByRole("status").filter({ hasText: "khotbah.pdf:" }),
   ).toContainText(
-    "foto.png: tersimpan offline · khotbah.pdf: Tab Media hanya untuk gambar dan video. PDF diimpor di tab Presentations.",
+    "foto.png: tersimpan offline · khotbah.pdf: Tab Media hanya untuk gambar dan video.",
   );
   await expect(
     page.getByRole("button", { name: "Pilih media foto.png", exact: true }),
   ).toContainText(/Gambar · \d+×\d+ · /);
-  await page.getByRole("tab", { name: "Presentations", exact: true }).click();
-  await expect(page.getByText(/^Belum ada presentasi/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Pilih media khotbah.pdf", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Presentations" })).toHaveCount(0);
 });
 
-test("song editor: title and author, six part choices, an empty part is a blank slide, one Simpan sekarang button", async ({
+test("song editor: title and author, part 1 empty and locked (a blank slide), six part choices from part 2, one Simpan sekarang button", async ({
   page,
 }) => {
   await page.getByRole("button", { name: "Tambah lagu", exact: true }).click();
@@ -763,9 +902,20 @@ test("song editor: title and author, six part choices, an empty part is a blank 
   await expect(editor.getByLabel("Bahasa")).toHaveCount(0);
   // No free-text "Label bagian" box: the part is chosen from the list.
   await expect(editor.getByLabel(/^Label bagian/)).toHaveCount(0);
+  // Part 1 stays, empty and locked: a blank slide before the lyrics.
   const first = editor.getByLabel("Jenis bagian 1", { exact: true });
-  await expect(first).toHaveValue("Verse 1");
-  await expect(first.locator("option")).toHaveText([
+  await expect(first).toHaveValue("");
+  await expect(first).toBeDisabled();
+  const firstLyric = editor.getByLabel("Lirik bagian 1", { exact: true });
+  await expect(firstLyric).toHaveValue("");
+  await expect(firstLyric).toBeDisabled();
+  await expect(
+    editor.getByRole("button", { name: "Hapus bagian 1", exact: true }),
+  ).toBeDisabled();
+  // The lyrics start at part 2, chosen from six parts.
+  const second = editor.getByLabel("Jenis bagian 2", { exact: true });
+  await expect(second).toHaveValue("Verse 1");
+  await expect(second.locator("option")).toHaveText([
     "Intro",
     "Verse 1",
     "Verse 2",
@@ -793,20 +943,25 @@ test("song editor: title and author, six part choices, an empty part is a blank 
     .click();
   // A new part takes the next unused choice.
   await expect(
-    editor.getByLabel("Jenis bagian 2", { exact: true }),
+    editor.getByLabel("Jenis bagian 3", { exact: true }),
   ).toHaveValue("Verse 2");
   await editor
-    .getByLabel("Jenis bagian 2", { exact: true })
-    .selectOption("Pre Chorus");
-  // Part 1 stays empty on purpose: the song is saved with a blank slide.
+    .getByRole("button", { name: "Hapus bagian 3", exact: true })
+    .click();
+  await second.selectOption("Pre Chorus");
+  // Part 1 stays empty: the song is saved with a blank first slide.
   await editor
     .getByLabel("Lirik bagian 2", { exact: true })
     .fill("Synthetic pre chorus.");
   await expect(editor.getByRole("status")).toHaveText("Tersimpan lokal");
   await expect(editor.getByTestId("section-order-item")).toHaveText([
-    /Verse 1/,
+    /Kosong/,
     /Pre Chorus/,
   ]);
+  // Urutan presentasi is dragged (or Alt+↑/↓), not moved with arrows.
+  await expect(
+    editor.getByRole("button", { name: /^Naikkan|^Turunkan/ }),
+  ).toHaveCount(0);
   await editor
     .getByRole("button", { name: "Simpan sekarang", exact: true })
     .click();
@@ -832,6 +987,9 @@ test("song editor: title and author, six part choices, an empty part is a blank 
   await expect(page.getByLabel("Jenis bagian 2", { exact: true })).toHaveValue(
     "Pre Chorus",
   );
+  await expect(
+    page.getByLabel("Jenis bagian 1", { exact: true }),
+  ).toBeDisabled();
 });
 
 test("Live Output takes the Preview column's place and its video plays along with the projector", async ({
@@ -1033,8 +1191,9 @@ test("the language switch shows the operator screens in English or Indonesian, k
   await expect(editor.getByRole("status")).toHaveText(
     "Draft saved. Fill in lyrics in at least one part to save the song.",
   );
+  await dropBlankSlide(editor);
   await editor
-    .getByLabel("Lirik bagian 1", { exact: true })
+    .getByLabel("Lirik bagian 2", { exact: true })
     .fill("Kudus kudus kudus");
   await expect(editor.getByRole("status")).toHaveText("Saved locally");
   await editor.getByRole("button", { name: "Save now", exact: true }).click();

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { dropBlankSlide } from "./songHelpers";
 import { dragToWeek, openWeek } from "./dragHelpers";
 const BufferNode = (globalThis as any).Buffer;
 async function song(page: Page, text = "Synthetic phase eight lyrics") {
@@ -7,7 +8,8 @@ async function song(page: Page, text = "Synthetic phase eight lyrics") {
   await editor
     .getByLabel("Judul lagu", { exact: true })
     .fill("Phase eight synthetic");
-  await editor.getByLabel("Lirik bagian 1", { exact: true }).fill(text);
+  await dropBlankSlide(editor);
+  await editor.getByLabel("Lirik bagian 2", { exact: true }).fill(text);
   await expect(editor.getByRole("status")).toHaveText("Tersimpan lokal");
   await editor
     .getByRole("button", { name: "Simpan sekarang", exact: true })
@@ -62,10 +64,13 @@ test("Phase 8 equal-parent aggregate conflict stays safe through browser backup,
           const db = q.result,
             tx = db.transaction("song_sections", "readwrite"),
             rows = tx.objectStore("song_sections").getAll();
+          // The part with lyrics (not the empty part 1, whose place in
+          // the store depends on its random id).
           rows.onsuccess = () =>
-            tx
-              .objectStore("song_sections")
-              .put({ ...rows.result[0], text: "Preserved destination lyrics" });
+            tx.objectStore("song_sections").put({
+              ...rows.result.find((r: { text: string }) => r.text),
+              text: "Preserved destination lyrics",
+            });
           tx.oncomplete = () => {
             db.close();
             resolve();
@@ -143,8 +148,14 @@ test("Phase 8 equal-parent aggregate conflict stays safe through browser backup,
   expect(result.songs).toHaveLength(2);
   expect(result.schedules).toHaveLength(2);
   expect(result.schedule_items).toHaveLength(4);
+  // Each song made in the editor also keeps its empty part 1.
   expect(result.song_sections.map((s: any) => s.text).sort()).toEqual(
-    ["Preserved destination lyrics", "Synthetic phase eight lyrics"].sort(),
+    [
+      "",
+      "",
+      "Preserved destination lyrics",
+      "Synthetic phase eight lyrics",
+    ].sort(),
   );
   for (const schedule of result.schedules)
     expect(
