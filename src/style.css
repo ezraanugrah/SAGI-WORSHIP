@@ -5227,12 +5227,14 @@ footer > span:last-child {
   }
 }
 .sagi-ui .settings-panel .settings-content > .button,
-.sagi-ui .song-transfer .settings-actions .button {
+.sagi-ui .song-transfer .settings-actions .button,
+.sagi-ui .spotify-settings .settings-actions .button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.sagi-ui .song-transfer .settings-actions {
+.sagi-ui .song-transfer .settings-actions,
+.sagi-ui .spotify-settings .settings-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -5321,4 +5323,272 @@ footer > span:last-child {
 }
 .sagi-ui .schedule-items > li[data-drop="after"]::after {
   bottom: -3px;
+}
+
+/* Spotify tab: Playlist saya on the left; the player, search and results on
+   the right, in the same rows as Musik. */
+.sagi-ui .spotify-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  min-height: 160px;
+  padding: 18px;
+  color: var(--sg-muted);
+  text-align: center;
+}
+.sagi-ui .spotify-empty strong {
+  color: var(--sg-text);
+  font-size: 14px;
+}
+.sagi-ui .spotify-empty p {
+  max-width: 420px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.sagi-ui .spotify-message {
+  margin: 4px 0;
+  padding: 6px 8px;
+  border-left: 3px solid var(--sg-orange);
+  background: #24211c;
+  color: var(--sg-text);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.sagi-ui .spotify-side-note {
+  margin: 0 2px 6px;
+  color: var(--sg-muted);
+  font-size: 10px;
+}
+.sagi-ui .spotify-content .songs-side {
+  display: flex;
+  flex-direction: column;
+}
+.sagi-ui .spotify-account {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+  padding: 8px 4px 2px;
+  border-top: 1px solid var(--sg-edge);
+  color: var(--sg-muted);
+  font-size: 10px;
+}
+.sagi-ui .spotify-account strong {
+  color: var(--sg-text);
+}
+.sagi-ui .spotify-account .text-action,
+.sagi-ui .spotify-signed .text-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  justify-self: start;
+}
+.sagi-ui .spotify-player {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -8px 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--sg-line);
+  background: var(--sg-panel);
+}
+.sagi-ui .spotify-cover {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  background: var(--sg-raised);
+  color: var(--sg-muted);
+  object-fit: cover;
+}
+.sagi-ui .spotify-now {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.sagi-ui .spotify-now strong,
+.sagi-ui .spotify-now small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sagi-ui .spotify-now strong {
+  color: #fff;
+  font-size: 12px;
+}
+.sagi-ui .spotify-now small {
+  color: var(--sg-muted);
+  font-size: 10px;
+}
+.sagi-ui .spotify-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.sagi-ui .spotify-controls .icon-button.on {
+  color: var(--sg-orange);
+}
+.sagi-ui .spotify-play {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sg-orange);
+  color: #111;
+  cursor: pointer;
+}
+.sagi-ui .spotify-play:disabled {
+  background: var(--sg-raised);
+  color: var(--sg-muted);
+  cursor: default;
+}
+.sagi-ui .spotify-volume {
+  display: flex;
+  flex: 0 1 170px;
+  align-items: center;
+  gap: 6px;
+  min-width: 110px;
+  color: var(--sg-muted);
+  font-size: 10px;
+}
+.sagi-ui .spotify-volume input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.sagi-ui .spotify-volume output {
+  width: 30px;
+  text-align: right;
+}
+.sagi-ui .spotify-track {
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sagi-ui .spotify-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 3px;
+  background: var(--sg-raised);
+  color: var(--sg-muted);
+  object-fit: cover;
+}
+.sagi-ui .spotify-track-text {
+  min-width: 0;
+  display: grid;
+}
+.sagi-ui .spotify-results > li.playing {
+  box-shadow: inset 3px 0 0 var(--sg-orange);
+}
+.sagi-ui .spotify-results > li.playing strong {
+  color: var(--sg-orange);
+}
+.tabs button .tab-playing {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--sg-orange, #f0951f);
+  vertical-align: middle;
+}
+/* Pengaturan › Video & audio › Spotify */
+.sagi-ui .spotify-settings label {
+  margin-bottom: 14px;
+}
+.sagi-ui .spotify-settings label > input {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px;
+  border: 1px solid #3d434f;
+  border-radius: 5px;
+  background: #23272e;
+  color: var(--sg-text);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+.sagi-ui .spotify-settings .spotify-address {
+  margin-top: 10px;
+}
+.sagi-ui .spotify-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sg-muted);
+  font-size: 11px;
+}
+.sagi-ui .spotify-address {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sagi-ui .spotify-address code {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--sg-inner);
+  color: var(--sg-text);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sagi-ui .spotify-steps {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  list-style: decimal;
+  color: var(--sg-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.sagi-ui .spotify-signed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--sg-edge);
+  color: var(--sg-muted);
+  font-size: 11px;
+}
+.sagi-ui .spotify-signed strong {
+  color: var(--sg-text);
+}
+@media (max-width: 760px) {
+  .sagi-ui .spotify-player {
+    flex-wrap: wrap;
+  }
+  .sagi-ui .spotify-volume {
+    flex-basis: 100%;
+  }
+}
+/* Phones: Songs · Scriptures · Media · Themes · Spotify stay in one row
+   without being cut off. */
+@media (max-width: 480px) {
+  .sagi-ui .library .tabs button {
+    padding-right: 9px;
+    padding-left: 9px;
+  }
 }

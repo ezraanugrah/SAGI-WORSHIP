@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>SAGI WORSHIP · Spotify</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #111316;
+        color: #f1f1ef;
+        font: 600 15px/1.5 system-ui, sans-serif;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <p id="text">Menyelesaikan masuk ke Spotify…</p>
+    <script>
+      // Spotify sends the browser here after sign-in. Hand the answer to the
+      // SAGI window that opened this one, then close. Three ways, because
+      // Spotify's pages may cut the link to the opener.
+      (function () {
+        var q = new URLSearchParams(location.search);
+        var msg = {
+          type: "sagi-spotify-login",
+          code: q.get("code"),
+          state: q.get("state"),
+          error: q.get("error"),
+        };
+        try {
+          var channel = new BroadcastChannel("sagi-spotify-login");
+          channel.postMessage(msg);
+          channel.close();
+        } catch (e) {}
+        try {
+          if (window.opener) window.opener.postMessage(msg, location.origin);
+        } catch (e) {}
+        try {
+          msg.at = Date.now();
+          localStorage.setItem("sagi-spotify-callback", JSON.stringify(msg));
+        } catch (e) {}
+        document.getElementById("text").textContent = msg.error
+          ? "Masuk ke Spotify dibatalkan. Jendela ini bisa ditutup."
+          : "Selesai. Kembali ke SAGI WORSHIP.";
+        setTimeout(function () {
+          window.close();
+        }, 400);
+      })();
+    </script>
+  </body>
+</html>

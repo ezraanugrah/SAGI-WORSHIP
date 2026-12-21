@@ -1,5 +1,6 @@
 import { t, useLang } from "./i18n";
 import { LanguageToggle } from "./components/LanguageToggle";
+import { SpotifySettings } from "./components/SpotifySettings";
 import { BackupRecovery } from "./components/BackupRecovery";
 import { SongTransfer } from "./components/SongTransfer";
 import {
@@ -131,6 +132,11 @@ export default function App() {
     }>({ busy: false, message: "" });
   const [settingsTab, chooseSettingsTab] =
     useState<SettingsTab>(savedSettingsTab);
+  // Opening Pengaturan shows the part chosen last, or the one a link asked
+  // for (e.g. the Spotify tab opens Video & audio).
+  useEffect(() => {
+    if (page === "settings") chooseSettingsTab(savedSettingsTab());
+  }, [page]);
   // Phones show the menu as one row: keep the chosen part in sight.
   useEffect(() => {
     if (page !== "settings") return;
@@ -795,7 +801,7 @@ export default function App() {
                   </section>
                 </div>
                 <div
-                  className="settings-pane single"
+                  className="settings-pane"
                   role="tabpanel"
                   id="settings-pane-video"
                   aria-labelledby="settings-tab-video"
@@ -842,6 +848,7 @@ export default function App() {
                       </p>
                     </fieldset>
                   </section>
+                  <SpotifySettings />
                 </div>
                 <div
                   className="settings-pane"

@@ -511,6 +511,77 @@ export const EN: Record<string, string> = {
   "Persiapkan hati untuk menyembah.": "Prepare your heart to worship.",
   "Contoh lirik": "Lyric sample",
   "Contoh tampilan lirik": "Lyric preview",
+  "sedang diputar": "playing",
+  "Spotify belum diatur": "Spotify is not set up",
+  "Isi Client ID aplikasi Spotify gereja di Pengaturan › Video & audio.":
+    "Enter the Client ID of the church's Spotify app in Settings › Video & audio.",
+  "Buka Pengaturan": "Open Settings",
+  "Masuk dengan akun Spotify Premium. Lagu diputar dari laptop ini, lewat HDMI atau sound system.":
+    "Sign in with a Spotify Premium account. Songs play from this laptop, through HDMI or the sound system.",
+  "Membuka Spotify…": "Opening Spotify…",
+  "Masuk dengan Spotify": "Sign in with Spotify",
+  "Playlist saya": "My playlists",
+  "Belum ada playlist.": "No playlists yet.",
+  "Putar playlist {name}": "Play playlist {name}",
+  "Masuk sebagai": "Signed in as",
+  "Pemutar Spotify": "Spotify player",
+  "Pilih lagu atau playlist": "Pick a song or playlist",
+  "Menyiapkan pemutar…": "Getting the player ready…",
+  "Diputar di laptop ini": "Plays on this laptop",
+  Acak: "Shuffle",
+  "Lagu sebelumnya": "Previous song",
+  Jeda: "Pause",
+  Putar: "Play",
+  "Lagu berikutnya": "Next song",
+  "Volume Spotify": "Spotify volume",
+  "Cari di Spotify": "Search Spotify",
+  "Cari lagu di Spotify…": "Search songs on Spotify…",
+  "Hapus pencarian Spotify": "Clear Spotify search",
+  Cari: "Search",
+  "Hasil Spotify": "Spotify results",
+  "Putar {title}": "Play {title}",
+  "Client ID Spotify": "Spotify Client ID",
+  "Tempel Client ID dari developer.spotify.com":
+    "Paste the Client ID from developer.spotify.com",
+  "Simpan Client ID": "Save Client ID",
+  "Tersimpan di laptop ini": "Saved on this laptop",
+  "Salin Redirect URI": "Copy Redirect URI",
+  "Buka developer.spotify.com › Dashboard › Create app. Centang Web API dan Web Playback SDK.":
+    "Open developer.spotify.com › Dashboard › Create app. Tick Web API and Web Playback SDK.",
+  "Isi Redirect URI di atas persis sama.":
+    "Enter the Redirect URI above exactly as shown.",
+  "Salin Client ID aplikasi itu ke kotak di atas.":
+    "Copy that app's Client ID into the box above.",
+  "Di User Management, daftarkan email akun Spotify Premium yang dipakai (maks. 5 akun).":
+    "In User Management, add the email of each Spotify Premium account used (up to 5 accounts).",
+  "Sudah masuk ke Spotify": "Signed in to Spotify",
+  "Keluar dari Spotify": "Sign out of Spotify",
+  "Spotify belum diatur: isi Client ID di Pengaturan › Video & audio.":
+    "Spotify is not set up: enter the Client ID in Settings › Video & audio.",
+  "Masuk ke Spotify dibatalkan.": "Spotify sign-in was cancelled.",
+  "Spotify butuh internet.": "Spotify needs the internet.",
+  "Login Spotify sudah berakhir. Masuk lagi.":
+    "The Spotify sign-in has ended. Sign in again.",
+  "Client ID Spotify tidak dikenal, atau Redirect URI belum didaftarkan di aplikasi Spotify.":
+    "Spotify does not know this Client ID, or the Redirect URI is not registered in the Spotify app.",
+  "Belum masuk ke Spotify.": "Not signed in to Spotify.",
+  "Memutar lagu di SAGI butuh akun Spotify Premium.":
+    "Playing songs in SAGI needs a Spotify Premium account.",
+  "Spotify menolak akun ini. Pastikan akunnya Premium dan emailnya terdaftar di User Management aplikasi Spotify gereja.":
+    "Spotify refused this account. Make sure it is Premium and its email is in User Management of the church's Spotify app.",
+  "Pemutar Spotify di laptop ini belum siap. Tunggu sebentar, lalu coba lagi.":
+    "The Spotify player on this laptop is not ready yet. Wait a moment, then try again.",
+  "Terlalu banyak permintaan ke Spotify. Tunggu sebentar, lalu coba lagi.":
+    "Too many requests to Spotify. Wait a moment, then try again.",
+  "Pemutar Spotify tidak bisa dimuat. Periksa internet.":
+    "The Spotify player could not load. Check the internet.",
+  "Jendela masuk Spotify diblokir browser. Izinkan pop-up untuk SAGI, lalu klik lagi.":
+    "The browser blocked the Spotify sign-in window. Allow pop-ups for SAGI, then click again.",
+  "Browser ini tidak bisa memutar Spotify. Pakai Chrome, Edge, atau Firefox terbaru.":
+    "This browser cannot play Spotify. Use the latest Chrome, Edge or Firefox.",
+  "Lagu ini tidak bisa diputar.": "This song cannot be played.",
+  "Pemutar Spotify tidak bisa tersambung. Coba lagi.":
+    "The Spotify player could not connect. Try again.",
   "Menu pengaturan": "Settings menu",
   "Bagian pengaturan": "Settings sections",
   "Tampilan lirik": "Lyrics",

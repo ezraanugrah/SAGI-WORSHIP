@@ -388,6 +388,20 @@ Fitur dari Worship-App. Sinkron antar laptop tetap ada.
   - unit sinkron (lagu yang hilang sekaligus tidak dihapus di server);
   - tes urutan Jadwal memakai seret dan Alt+↑.
 
+### Spotify di dalam SAGI
+
+- Tab baru **Spotify** (sesudah Themes):
+  - **Masuk dengan Spotify** membuka jendela kecil Spotify. Jendela SAGI tidak berpindah, jadi LIVE yang sedang berjalan aman;
+  - cari lagu (maks. 10 hasil dari Spotify) lalu klik untuk memutar; lagu hasil berikutnya ikut diputar;
+  - **Playlist saya**: klik untuk memutar satu playlist;
+  - pemutar: Acak, Sebelumnya, Putar/Jeda, Berikutnya, dan volume Spotify sendiri;
+  - titik oranye di tab Spotify saat musik diputar.
+- Suara keluar dari laptop operator (HDMI atau sound system), tidak dari jendela proyektor. Musik tetap jalan saat slide berganti, tab lain dibuka, atau Pengaturan dibuka.
+- **Pengaturan › Video & audio › Spotify**: isi Client ID aplikasi Spotify gereja, salin Redirect URI, langkah menyiapkan, dan Keluar dari Spotify. Client ID juga bisa dipasang saat build (`VITE_SPOTIFY_CLIENT_ID`).
+- Syarat: akun **Spotify Premium** dan internet. Aturan Spotify 2026 membatasi satu aplikasi developer untuk 5 akun. Panduan lengkap ada di `docs/SPOTIFY.md`.
+- Login dan volume Spotify tersimpan per laptop. Keduanya tidak ikut backup atau sinkron.
+- Tes: unit `src/spotify/spotify.test.ts` dan E2E `e2e/spotify.spec.ts` dengan Spotify tiruan.
+
 ## [0.7.1] — 10 November 2026
 
 Perbaikan stabilitas layar proyektor dan kontrol LIVE (P0) dari audit dual-display, untuk pemakaian lewat Chrome di laptop macOS/Windows dengan proyektor dalam mode **Extend Display**. Tidak ada fitur baru di luar cakupan ini.

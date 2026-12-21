@@ -65,6 +65,7 @@ Suite mencakup CRUD, urutan lagu/jadwal, reload, draft/retry, transaksi gagal, d
 - **Pengaturan › Cadangan lagu:** ekspor semua lagu ke satu file dan impor di laptop lain (hanya menambah). Saat aplikasi dibuka, browser diminta menyimpan data secara permanen.
 - **Dihapus:** tema bawaan Sunset, Ocean, dan Purple (hanya **Default Black**; data lama yang memakainya tampil hitam polos), tab **Presentations** (PDF tidak bisa diimpor lagi; PDF lama dan item PDF di jadwal tidak dihapus), **Susun Otomatis**, bar **Siap tayang**, teks petunjuk di kotak kosong Jadwal Ibadah/Lirik, edisi terjemahan (AYT · 2024, KJV · 1769) di slide ayat, dan tanda panah naik/turun di item Jadwal Ibadah (urutan diubah dengan diseret, atau Alt+↑/↓). Label versi ada di bawah menu Pengaturan.
 - **Pengaturan:** menu di kiri (Tampilan lirik, Video & audio, Layar & tema, Cadangan & data, Shortcut) dengan kartu bagian yang dipilih berdampingan di kanan. **Versi SAGI** dan Periksa pembaruan selalu ada di bawah menu.
+- **Spotify:** tab Spotify untuk mencari dan memutar lagu atau playlist dari akun Spotify Premium gereja, langsung dari laptop operator. Siapkan dulu di Pengaturan › Video & audio › Spotify (lihat [docs/SPOTIFY.md](docs/SPOTIFY.md)).
 - **Lagu Musik aman:** lagu baru tersimpan otomatis di laptop. Bila banyak lagu tiba-tiba hilang dari satu laptop (data browser terhapus), sinkron mengambilnya lagi dari server dan tidak menghapusnya di laptop lain.
 
 ## Sinkron lagu antar laptop
