@@ -47,15 +47,13 @@ import {
 } from "../domain/models";
 import type { Preferences } from "../db";
 import { SongsLibrary } from "./SongsLibrary";
-import { SpotifyLibrary } from "./SpotifyLibrary";
-import { useSpotify } from "../spotify/player";
 import { SongEditor } from "./SongEditor";
 import { MediaSyncLine } from "./SyncPanel";
 import { SchedulePanel, type ScheduleSlide } from "./SchedulePanel";
 import { SlidesPanel } from "./SlidesPanel";
 import { weekName, weekSchedules } from "../domain/weeks";
 
-const tabs = ["Songs", "Scriptures", "Media", "Themes", "Spotify"];
+const tabs = ["Songs", "Scriptures", "Media", "Themes"];
 export function Phase2Dashboard({
   repo,
   editable,
@@ -81,9 +79,6 @@ export function Phase2Dashboard({
   themeServices: ReturnType<typeof useThemes>;
 }) {
   const { data, error, loading, reload } = useWorkspace(repo);
-  const spotifyState = useSpotify(),
-    // Music from the Spotify tab is playing: a dot on that tab.
-    spotifyOn = !!spotifyState.playing && !spotifyState.playing.paused;
   const [query, setQuery] = useState(""),
     [tab, setTab] = useState(0),
     [editor, setEditor] = useState<string | null>(null),
@@ -931,12 +926,6 @@ export function Phase2Dashboard({
                 }}
               >
                 {name}
-                {name === "Spotify" && spotifyOn && (
-                  <span
-                    className="tab-playing"
-                    aria-label={t("sedang diputar")}
-                  />
-                )}
                 {name === "Media" && newMedia > 0 && (
                   <span className="tab-badge">
                     {t("{n} baru", { n: newMedia })}
@@ -1111,8 +1100,6 @@ export function Phase2Dashboard({
                   }
                 }}
               />
-            ) : tab === 4 ? (
-              <SpotifyLibrary />
             ) : null}
           </div>
         </section>

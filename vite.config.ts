@@ -67,8 +67,6 @@ export default defineConfig({
         ],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: "/index.html",
-        // Spotify sign-in comes back with ?code=…: always the real page.
-        navigateFallbackDenylist: [/^\/spotify-callback/],
         // A new version takes over as soon as it is installed, even while
         // another SAGI window is open, so no window can keep an old copy
         // forever. Open pages are not reloaded; the operator reloads when
