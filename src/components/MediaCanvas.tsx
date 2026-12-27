@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { boosted, setVolume } from "../media/volumeBoost";
 import { readVerifiedAsset } from "../media/assetReader";
 import { waitEvent } from "../media/validation";
+import { loopDrift, pictureEnd, seamlessLoop } from "../media/seamlessLoop";
 import {
   type AssetRef,
   type Playback,
@@ -18,6 +19,7 @@ export function MediaCanvas({
   onRendered,
   onFeedback,
   silent = false,
+  continuous = false,
   fit = "contain",
   position = { x: 50, y: 50 },
   follow,
@@ -32,6 +34,8 @@ export function MediaCanvas({
   onRendered?: (error?: string) => void;
   onFeedback?: (f: PlaybackFeedback) => void;
   silent?: boolean;
+  /** Theme video background: keeps playing, without a stop between rounds. */
+  continuous?: boolean;
   fit?: "contain" | "cover";
   position?: { x: number; y: number };
   /** Monitor only: the projector's playback report, to stay in step with it. */
@@ -41,17 +45,21 @@ export function MediaCanvas({
       null,
     ),
     video = useRef<HTMLVideoElement>(null),
+    // Backgrounds have a second player for the next round (seamlessLoop);
+    // `front` is the one on screen. Other videos only have the first.
+    second = useRef<HTMLVideoElement>(null),
+    front = useRef<HTMLVideoElement | null>(null),
+    keepGoing = useRef(continuous),
     render = useRef(onRendered),
     feedback = useRef(onFeedback),
     previewInitialized = useRef<HTMLVideoElement | null>(null),
     soundWanted = useRef(false),
     soundBlocked = useRef(false),
-    positioned = useRef<{ element: HTMLVideoElement; frameId: string } | null>(
-      null,
-    ),
+    positioned = useRef<{ url: string; frameId: string } | null>(null),
     token = useRef(0);
   render.current = onRendered;
   feedback.current = onFeedback;
+  keepGoing.current = continuous;
 
   useEffect(() => {
     const generation = ++token.current,
@@ -121,26 +129,42 @@ export function MediaCanvas({
     [loaded],
   );
   useEffect(() => {
-    const element = video.current;
+    const elements = [video.current, second.current];
     return () => {
-      if (element) {
-        element.pause();
-        element.removeAttribute("src");
-        element.load();
-      }
+      for (const element of elements)
+        if (element) {
+          element.pause();
+          element.removeAttribute("src");
+          element.load();
+        }
     };
+  }, [loaded]);
+  useLayoutEffect(() => {
+    front.current = video.current;
+    if (!loaded || !video.current || !second.current) return;
+    return seamlessLoop({
+      first: video.current,
+      second: second.current,
+      clip: loaded.asset.digest,
+      enabled: () => keepGoing.current,
+      onFront: (next) => {
+        front.current = next;
+        for (const element of [video.current, second.current])
+          element?.toggleAttribute("data-front", element === next);
+      },
+    });
   }, [loaded]);
   const active =
     loaded?.asset.id === asset.id && loaded.asset.digest === asset.digest;
   useLayoutEffect(() => {
     if (mode === "black") {
-      video.current?.pause();
-      if (video.current) video.current.muted = true;
+      front.current?.pause();
+      if (front.current) front.current.muted = true;
       render.current?.();
     } else if (active && asset.kind === "image") render.current?.();
   }, [active, mode, asset.id, playback?.revision]);
   useEffect(() => {
-    const v = video.current;
+    const v = front.current;
     if (!v || !active) return;
     let activeCommand = true;
     const p = playback;
@@ -161,8 +185,19 @@ export function MediaCanvas({
     // theme backgrounds are silent).
     soundWanted.current =
       role === "audience" && !silent && mode !== "black" && p?.muted === false;
+    // The operator's Live Output monitor plays along (always muted) so
+    // it shows what the projector shows; only the targeted projector
+    // window plays the real output.
+    // A silent theme background plays in any window that shows it
+    // (also after a projector refresh); a video with sound only plays
+    // in the projector window the command was meant for.
+    const play =
+      mode !== "black" &&
+      p?.paused === false &&
+      (role === "monitor" || silent || p.target === nonce);
     const report = (error?: string) => {
       if (!activeCommand) return;
+      const shown = front.current ?? v;
       const hint = error
         ? undefined
         : soundBlocked.current && soundWanted.current
@@ -173,9 +208,9 @@ export function MediaCanvas({
       feedback.current?.({
         frameId,
         revision: p?.revision ?? 0,
-        position: Number.isFinite(v.currentTime) ? v.currentTime : 0,
-        paused: v.paused,
-        ended: v.ended,
+        position: Number.isFinite(shown.currentTime) ? shown.currentTime : 0,
+        paused: shown.paused,
+        ended: shown.ended,
         ...(error || hint ? { error: error ?? hint } : {}),
       });
     };
@@ -184,8 +219,10 @@ export function MediaCanvas({
       try {
         if (
           mode !== "black" &&
-          (positioned.current?.element !== v ||
-            positioned.current.frameId !== frameId) &&
+          (positioned.current?.url !== loaded.url ||
+            // The same theme video under another song or brightness goes on
+            // where it is instead of starting over.
+            (!continuous && positioned.current.frameId !== frameId)) &&
           p &&
           Number.isFinite(p.position) &&
           Math.abs(v.currentTime - p.position) > 0.25
@@ -194,17 +231,7 @@ export function MediaCanvas({
             p.position,
             Math.max(0, (v.duration || 0) - 0.01),
           );
-        positioned.current = { element: v, frameId };
-        // The operator's Live Output monitor plays along (always muted) so
-        // it shows what the projector shows; only the targeted projector
-        // window plays the real output.
-        // A silent theme background plays in any window that shows it
-        // (also after a projector refresh); a video with sound only plays
-        // in the projector window the command was meant for.
-        const play =
-          mode !== "black" &&
-          p?.paused === false &&
-          (role === "monitor" || silent || p.target === nonce);
+        positioned.current = { url: loaded.url, frameId };
         if (!play) {
           v.pause();
           report();
@@ -250,25 +277,43 @@ export function MediaCanvas({
       else v.addEventListener("loadeddata", apply, { once: true });
     } else if (mode === "black") v.pause();
     const ended = () => report();
-    const timer = setInterval(() => report(), 1000);
-    const error = () => {
+    const timer = setInterval(() => {
+      // Something other than the operator stopped the theme's video: go on.
+      // (The monitor follows the projector instead, see below.)
+      if (continuous && play && role !== "monitor" && front.current?.paused)
+        void front.current.play().catch(() => {});
+      report();
+    }, 1000);
+    const error = (e: Event) => {
+      if (e.currentTarget !== front.current) return;
       report("Decode video gagal saat playback.");
-      v.pause();
+      front.current?.pause();
     };
-    v.addEventListener("error", error);
+    const players = [video.current, second.current];
+    for (const player of players) player?.addEventListener("error", error);
     v.addEventListener("ended", ended);
     return () => {
       activeCommand = false;
       clearInterval(timer);
       v.removeEventListener("loadeddata", apply);
-      v.removeEventListener("error", error);
+      for (const player of players) player?.removeEventListener("error", error);
       v.removeEventListener("ended", ended);
     };
-  }, [loaded, active, playback?.revision, mode, nonce, role, frameId, silent]);
+  }, [
+    loaded,
+    active,
+    playback?.revision,
+    mode,
+    nonce,
+    role,
+    frameId,
+    silent,
+    continuous,
+  ]);
   // Monitor: follow the projector's reported position and pause state, so
   // the Live Output never drifts more than about a second from the screen.
   useEffect(() => {
-    const v = video.current;
+    const v = front.current;
     if (
       role !== "monitor" ||
       !v ||
@@ -279,7 +324,15 @@ export function MediaCanvas({
       v.readyState < 1
     )
       return;
-    if (Math.abs(v.currentTime - follow.position) > 1)
+    const drift = continuous
+      ? loopDrift(
+          v.currentTime,
+          follow.position,
+          v.duration,
+          pictureEnd(asset.digest),
+        )
+      : Math.abs(v.currentTime - follow.position);
+    if (drift > 1)
       v.currentTime = Math.min(
         follow.position,
         Math.max(0, (v.duration || 0) - 0.01),
@@ -296,32 +349,56 @@ export function MediaCanvas({
     mode,
     role,
     playback?.paused,
+    continuous,
   ]);
   return (
     <div
       className="media-canvas"
       data-asset-id={loaded?.asset.id ?? ""}
-      style={{ visibility: mode === "black" ? "hidden" : "visible" }}
+      style={{
+        visibility: mode === "black" ? "hidden" : "visible",
+        // The two players of a background stack inside this box only.
+        ...(silent ? { isolation: "isolate" } : {}),
+      }}
     >
       {loaded &&
         (loaded.asset.kind === "video" ? (
-          <video
-            key={loaded.url}
-            ref={video}
-            src={loaded.url}
-            preload="auto"
-            playsInline
-            muted
-            controls={role === "preview" && !silent}
-            style={{
-              objectFit: fit,
-              objectPosition: `${position.x}% ${position.y}%`,
-            }}
-            aria-label={role === "preview" ? "Video Preview" : "Video LIVE"}
-            onLoadedData={() => {
-              if (active) render.current?.();
-            }}
-          />
+          <>
+            <video
+              key={loaded.url}
+              ref={video}
+              src={loaded.url}
+              preload="auto"
+              playsInline
+              muted
+              controls={role === "preview" && !silent}
+              style={{
+                ...(silent ? { position: "absolute", inset: 0 } : {}),
+                objectFit: fit,
+                objectPosition: `${position.x}% ${position.y}%`,
+              }}
+              aria-label={role === "preview" ? "Video Preview" : "Video LIVE"}
+              onLoadedData={() => {
+                if (active && front.current === video.current)
+                  render.current?.();
+              }}
+            />
+            {silent && (
+              <video
+                key={`${loaded.url}#2`}
+                ref={second}
+                playsInline
+                muted
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  objectFit: fit,
+                  objectPosition: `${position.x}% ${position.y}%`,
+                }}
+                aria-label="Video LIVE"
+              />
+            )}
+          </>
         ) : (
           <img
             src={loaded.url}

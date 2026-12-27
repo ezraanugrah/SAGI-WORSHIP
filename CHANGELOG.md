@@ -392,6 +392,14 @@ Fitur dari Worship-App. Sinkron antar laptop tetap ada.
 
 - Tab **Spotify** (sesudah Themes) dihapus lagi, bersama bagian Spotify di Pengaturan › Video & audio dan panduan `docs/SPOTIFY.md`. Tab di bawah kembali empat: Songs · Scriptures · Media · Themes.
 
+### Video Themes berputar terus tanpa jeda
+
+- **Video latar dari Themes tidak lagi berhenti sebentar setiap kali mengulang.** Banyak file video punya suara yang sedikit lebih panjang daripada gambarnya. Suaranya memang dimatikan, tetapi browser tetap menunggu sampai suaranya habis, jadi gambarnya membeku (terukur 1–1,8 detik pada video uji).
+- Sekarang putaran berikutnya sudah berjalan di balik video sebelum gambarnya habis, lalu keduanya berganti halus selama setengah detik. Berlaku di proyektor dan panel Live Output. Kalau putaran berikutnya terlambat siap, video mengulang dengan cara lama.
+- Mengubah **Terang** tidak lagi membuat video mulai dari awal, dan panel Live Output tidak lagi melompat saat video mengulang.
+- Tidak berubah: video dari tab **Media**, **Latar ayat** di Scriptures, Black, dan Pause/Play background LIVE.
+- Tes: 4 unit test (`src/media/seamlessLoop.test.ts`) dan 1 E2E (`e2e/latar-video-terus.spec.ts`) dengan video yang suaranya lebih panjang daripada gambarnya.
+
 ## [0.7.1] — 10 November 2026
 
 Perbaikan stabilitas layar proyektor dan kontrol LIVE (P0) dari audit dual-display, untuk pemakaian lewat Chrome di laptop macOS/Windows dengan proyektor dalam mode **Extend Display**. Tidak ada fitur baru di luar cakupan ini.

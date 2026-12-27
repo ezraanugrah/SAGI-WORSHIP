@@ -130,13 +130,13 @@ test("video backgrounds play silently by themselves, pause for Black and resume,
   // The panel already loops the background while it waits for Go Live.
   const panelVideo = page
     .getByRole("region", { name: "LIVE projector control" })
-    .locator(".theme-background video");
+    .locator(".theme-background video[data-front]");
   await expect
     .poll(() => panelVideo.evaluate((v: HTMLVideoElement) => v.paused))
     .toBe(false);
   const p = await output(page);
   await live(page, p);
-  const video = p.locator(".theme-background video");
+  const video = p.locator(".theme-background video[data-front]");
   await expect(video).toBeVisible();
   const playing = () => video.evaluate((v: HTMLVideoElement) => !v.paused);
   await expect.poll(playing).toBe(true);
@@ -174,11 +174,11 @@ test("video backgrounds play silently by themselves, pause for Black and resume,
   });
   await context.setOffline(true);
   await p.reload();
-  await expect(p.locator(".theme-background video")).toBeVisible();
+  await expect(p.locator(".theme-background video[data-front]")).toBeVisible();
   await expect
     .poll(() =>
       p
-        .locator(".theme-background video")
+        .locator(".theme-background video[data-front]")
         .evaluate((v: HTMLVideoElement) => !v.paused),
     )
     .toBe(true);
@@ -187,11 +187,13 @@ test("video backgrounds play silently by themselves, pause for Black and resume,
     .getByRole("button", { name: "Resume presentasi", exact: true })
     .click();
   const recovered = await output(page);
-  await expect(recovered.locator(".theme-background video")).toBeVisible();
+  await expect(
+    recovered.locator(".theme-background video[data-front]"),
+  ).toBeVisible();
   await expect
     .poll(() =>
       recovered
-        .locator(".theme-background video")
+        .locator(".theme-background video[data-front]")
         .evaluate((v: HTMLVideoElement) => !v.paused),
     )
     .toBe(true);

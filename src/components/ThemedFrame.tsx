@@ -2,7 +2,7 @@ import { SCRIPTURE_FOOTER, SCRIPTURE_FOOTER_BOX } from "../presentation/layout";
 import { useLayoutEffect, useRef, useState } from "react";
 import { fontStack } from "../presentation/fonts";
 import { cssBackground } from "../themes/builtins";
-import { backgroundRefs } from "../themes/models";
+import { SCRIPTURE_THEME_ID, backgroundRefs } from "../themes/models";
 import {
   effectiveType,
   themeFor,
@@ -120,6 +120,9 @@ export function ThemedFrame({
             }
             nonce={nonce}
             silent
+            // Videos of Themes never stop between rounds; Latar ayat is
+            // separate and keeps the browser's own loop.
+            continuous={theme.id !== SCRIPTURE_THEME_ID}
             // A background always fills the 16:9 output, centred; the
             // picture or video keeps its own proportions (cropped, never
             // stretched), whatever its size.

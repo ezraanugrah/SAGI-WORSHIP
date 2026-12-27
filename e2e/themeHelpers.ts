@@ -15,7 +15,8 @@ export async function createTheme(
   page: Page,
   name: string,
   kind: "solid" | "gradient" | "image" | "video" = "solid",
-  file?: MediaInput,
+  /** A made-up file, or the path of one in e2e/fixtures. */
+  file?: MediaInput | string,
 ) {
   await page.getByRole("tab", { name: /Themes/ }).click();
   await page
